@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"pkt.systems/centaurx/core"
-	"pkt.systems/centaurx/internal/sessionprefs"
 	"pkt.systems/centaurx/internal/version"
 	"pkt.systems/centaurx/schema"
 )
@@ -353,41 +352,6 @@ func TestHandleRenewResetsSession(t *testing.T) {
 	}
 	if len(lines) == 0 || !strings.Contains(strings.Join(lines, " "), "session renewed") {
 		t.Fatalf("expected session renewed output, got %v", lines)
-	}
-}
-
-func TestToggleFullCommandOutput(t *testing.T) {
-	user := schema.UserID("alice")
-	tabID := schema.TabID("tab1")
-	prefs := sessionprefs.New()
-	ctx := sessionprefs.WithContext(context.Background(), prefs)
-	var captured []string
-	svc := &fakeService{
-		appendOutputFn: func(_ context.Context, req schema.AppendOutputRequest) (schema.AppendOutputResponse, error) {
-			captured = append(captured, req.Lines...)
-			return schema.AppendOutputResponse{}, nil
-		},
-	}
-	handler := NewHandler(svc, nil, HandlerConfig{})
-
-	if _, err := handler.Handle(ctx, user, tabID, "/togglefullcommandoutput"); err != nil {
-		t.Fatalf("toggle: %v", err)
-	}
-	if !prefs.FullCommandOutput {
-		t.Fatalf("expected full command output enabled")
-	}
-	if len(captured) == 0 || !strings.Contains(captured[len(captured)-1], "command output: full") {
-		t.Fatalf("expected toggle output line, got %v", captured)
-	}
-
-	if _, err := handler.Handle(ctx, user, tabID, "/togglefullcommandoutput"); err != nil {
-		t.Fatalf("toggle: %v", err)
-	}
-	if prefs.FullCommandOutput {
-		t.Fatalf("expected full command output disabled")
-	}
-	if len(captured) == 0 || !strings.Contains(captured[len(captured)-1], "command output: terse") {
-		t.Fatalf("expected toggle output line, got %v", captured)
 	}
 }
 

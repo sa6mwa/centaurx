@@ -51,6 +51,10 @@ func newDoctorCmd() *cobra.Command {
 			if err := validateRunnerConfig(cfg); err != nil {
 				return err
 			}
+			grpcLimits, err := resolveGRPCLimits("runner.grpc_limits", cfg.Runner.GRPCLimits.MaxMessageSize, cfg.Runner.GRPCLimits.MaxTextFieldSize)
+			if err != nil {
+				return err
+			}
 
 			rt, closeFn, err := selectRuntime(cmd.Context(), cfg)
 			if err != nil {
@@ -65,7 +69,7 @@ func newDoctorCmd() *cobra.Command {
 			}
 			logger.Info("doctor runner image ok", "image", cfg.Runner.Image)
 
-			if err := verifyRunnerRuntime(cmd.Context(), rt, cfg); err != nil {
+			if err := verifyRunnerRuntime(cmd.Context(), rt, cfg, grpcLimits); err != nil {
 				return err
 			}
 			logger.Info("doctor runner runtime ok", "binary", cfg.Runner.Binary)
@@ -81,20 +85,22 @@ func newDoctorCmd() *cobra.Command {
 			defer func() { _ = agentManager.Close() }()
 
 			runnerProvider, err := runnercontainer.NewProvider(cmd.Context(), runnercontainer.Config{
-				Image:          cfg.Runner.Image,
-				RepoRoot:       cfg.RepoRoot,
-				RunnerRepoRoot: cfg.Runner.RepoRoot,
-				HostRepoRoot:   cfg.Runner.HostRepoRoot,
-				HostStateDir:   cfg.Runner.HostStateDir,
-				SockDir:        cfg.Runner.SockDir,
-				StateDir:       cfg.StateDir,
-				SkelData:       userhome.DefaultTemplateData(cfg),
-				SSHAgentDir:    cfg.SSH.AgentDir,
-				RunnerBinary:   cfg.Runner.Binary,
-				RunnerArgs:     cfg.Runner.Args,
-				RunnerEnv:      cfg.Runner.Env,
-				GitSSHDebug:    cfg.Runner.GitSSHDebug,
-				IdleTimeout:    0,
+				Image:                cfg.Runner.Image,
+				RepoRoot:             cfg.RepoRoot,
+				RunnerRepoRoot:       cfg.Runner.RepoRoot,
+				HostRepoRoot:         cfg.Runner.HostRepoRoot,
+				HostStateDir:         cfg.Runner.HostStateDir,
+				SockDir:              cfg.Runner.SockDir,
+				StateDir:             cfg.StateDir,
+				SkelData:             userhome.DefaultTemplateData(cfg),
+				SSHAgentDir:          cfg.SSH.AgentDir,
+				RunnerBinary:         cfg.Runner.Binary,
+				RunnerArgs:           cfg.Runner.Args,
+				RunnerEnv:            cfg.Runner.Env,
+				GitSSHDebug:          cfg.Runner.GitSSHDebug,
+				IdleTimeout:          0,
+				GRPCMaxMessageSize:   grpcLimits.maxMessageSize,
+				GRPCMaxTextFieldSize: grpcLimits.maxTextFieldSize,
 			}, rt, agentManager)
 			if err != nil {
 				return err

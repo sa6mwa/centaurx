@@ -784,57 +784,6 @@ func TestSendPromptAddsExecStartSummary(t *testing.T) {
 	t.Fatalf("timed out waiting for tab idle: %v", resp.Tabs)
 }
 
-func TestCommandExecutionTerseLimit(t *testing.T) {
-	repoRoot := t.TempDir()
-	stateDir := t.TempDir()
-	repo := schema.RepoRef{Name: "demo", Path: filepath.Join(repoRoot, "demo")}
-	resolver := fakeRepoResolver{repo: repo}
-	svc, err := NewService(schema.ServiceConfig{RepoRoot: repoRoot, StateDir: stateDir}, ServiceDeps{
-		RunnerProvider: fakeRunnerProvider{runner: commandRunner{outputLines: 8}},
-		RepoResolver:   resolver,
-	})
-	if err != nil {
-		t.Fatalf("new service: %v", err)
-	}
-	user := schema.UserID("alice")
-	tabResp, err := svc.CreateTab(context.Background(), schema.CreateTabRequest{
-		UserID:     user,
-		RepoName:   repo.Name,
-		CreateRepo: false,
-	})
-	if err != nil {
-		t.Fatalf("create tab: %v", err)
-	}
-	ctx := sessionprefs.WithContext(context.Background(), sessionprefs.New())
-	if _, err := svc.SendPrompt(ctx, schema.SendPromptRequest{
-		UserID: user,
-		TabID:  tabResp.Tab.ID,
-		Prompt: "hello",
-	}); err != nil {
-		t.Fatalf("send prompt: %v", err)
-	}
-
-	deadline := time.Now().Add(500 * time.Millisecond)
-	var commandLines []string
-	for time.Now().Before(deadline) {
-		buf, err := svc.GetBuffer(context.Background(), schema.GetBufferRequest{UserID: user, TabID: tabResp.Tab.ID, Limit: 200})
-		if err != nil {
-			t.Fatalf("get buffer: %v", err)
-		}
-		lines := filterLinesWithPrefix(buf.Buffer.Lines, schema.CommandMarker)
-		if len(lines) > 0 {
-			commandLines = lines
-			if len(lines) == 5 {
-				break
-			}
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	if len(commandLines) != 5 {
-		t.Fatalf("expected 5 command lines, got %d (%v)", len(commandLines), commandLines)
-	}
-}
-
 func TestCommandExecutionFullOutput(t *testing.T) {
 	repoRoot := t.TempDir()
 	stateDir := t.TempDir()
@@ -856,9 +805,7 @@ func TestCommandExecutionFullOutput(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create tab: %v", err)
 	}
-	prefs := sessionprefs.New()
-	prefs.FullCommandOutput = true
-	ctx := sessionprefs.WithContext(context.Background(), prefs)
+	ctx := sessionprefs.WithContext(context.Background(), sessionprefs.New())
 	if _, err := svc.SendPrompt(ctx, schema.SendPromptRequest{
 		UserID: user,
 		TabID:  tabResp.Tab.ID,

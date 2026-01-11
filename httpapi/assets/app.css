@@ -10,6 +10,7 @@
   --code: #70d6ff;
   --danger: #ff6b6b;
   --stderr: #ff5bbd;
+  --truncate: #ffd066;
   --about-link: var(--accent);
   --about-copyright: #3c4fb8;
   --help-arg: #9ab6ff;
@@ -30,6 +31,7 @@
   --code: #fabd2f;
   --danger: #fb4934;
   --stderr: #d3869b;
+  --truncate: #fe8019;
   --about-copyright: #4b6ea6;
   --help-arg: #83a598;
   --input-bg: #1b1b1b;
@@ -47,6 +49,7 @@
   --code: #9ece6a;
   --danger: #f7768e;
   --stderr: #bb9af7;
+  --truncate: #ff9e64;
   --about-copyright: #3b4f9f;
   --help-arg: #7dcfff;
   --input-bg: #111421;
@@ -392,6 +395,11 @@ body {
 
 .terminal .line.command {
   color: var(--muted);
+}
+
+.terminal .line.truncate {
+  color: var(--truncate);
+  font-weight: 700;
 }
 
 .terminal .line.help .md-bold {

@@ -6,11 +6,11 @@ import (
 	"pkt.systems/centaurx/schema"
 )
 
-func toPBExecEvent(event schema.ExecEvent) *runnerpb.ExecEvent {
+func toPBExecEvent(event schema.ExecEvent, maxTextFieldSize int) *runnerpb.ExecEvent {
 	out := &runnerpb.ExecEvent{
 		Type:    toPBEventType(event.Type),
-		Message: event.Message,
-		Raw:     event.Raw,
+		Message: truncateTextInline("event message", event.Message, maxTextFieldSize),
+		Raw:     truncateBytes(event.Raw, maxTextFieldSize),
 	}
 	if event.ThreadID != "" {
 		out.ThreadId = string(event.ThreadID)
@@ -23,10 +23,10 @@ func toPBExecEvent(event schema.ExecEvent) *runnerpb.ExecEvent {
 		}
 	}
 	if event.Item != nil {
-		out.Item = toPBItemEvent(event.Item)
+		out.Item = toPBItemEvent(event.Item, maxTextFieldSize)
 	}
 	if event.Error != nil {
-		out.Error = &runnerpb.ErrorEvent{Message: event.Error.Message}
+		out.Error = &runnerpb.ErrorEvent{Message: truncateTextInline("error message", event.Error.Message, maxTextFieldSize)}
 	}
 	return out
 }
@@ -56,16 +56,20 @@ func fromPBExecEvent(event *runnerpb.ExecEvent) schema.ExecEvent {
 	return out
 }
 
-func toPBItemEvent(item *schema.ItemEvent) *runnerpb.ItemEvent {
+func toPBItemEvent(item *schema.ItemEvent, maxTextFieldSize int) *runnerpb.ItemEvent {
+	text, textNotice, _ := truncateTextWithNotice("item text", item.Text, maxTextFieldSize)
+	text = appendTruncationNotice(text, textNotice)
+	agg, aggNotice, _ := truncateTextWithNotice("command output", item.AggregatedOutput, maxTextFieldSize)
+	agg = appendTruncationNotice(agg, aggNotice)
 	out := &runnerpb.ItemEvent{
 		Id:               item.ID,
 		Type:             toPBItemType(item.Type),
-		Text:             item.Text,
-		Command:          item.Command,
-		AggregatedOutput: item.AggregatedOutput,
-		Status:           item.Status,
-		Query:            item.Query,
-		Raw:              item.Raw,
+		Text:             text,
+		Command:          truncateTextInline("command", item.Command, maxTextFieldSize),
+		AggregatedOutput: agg,
+		Status:           truncateTextInline("status", item.Status, maxTextFieldSize),
+		Query:            truncateTextInline("query", item.Query, maxTextFieldSize),
+		Raw:              truncateBytes(item.Raw, maxTextFieldSize),
 	}
 	if item.ExitCode != nil {
 		val := int32(*item.ExitCode)

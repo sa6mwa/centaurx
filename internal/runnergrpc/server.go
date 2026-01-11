@@ -33,6 +33,7 @@ type Server struct {
 	runnerpb.UnimplementedRunnerServer
 
 	cfg    Config
+	limits Limits
 	runner core.Runner
 	logger pslog.Logger
 
@@ -100,7 +101,8 @@ func (p cmdProcess) Signal(sig core.ProcessSignal) error {
 
 // NewServer constructs a runner gRPC server.
 func NewServer(cfg Config, runner core.Runner) *Server {
-	return &Server{cfg: cfg, runner: runner, runs: make(map[string]runProcess)}
+	cfg.Limits = normalizeLimits(cfg.Limits)
+	return &Server{cfg: cfg, limits: cfg.Limits, runner: runner, runs: make(map[string]runProcess)}
 }
 
 // ListenAndServe starts the gRPC server over a Unix domain socket.
@@ -126,7 +128,10 @@ func (s *Server) ListenAndServe(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	grpcServer := grpc.NewServer()
+	grpcServer := grpc.NewServer(
+		grpc.MaxRecvMsgSize(s.limits.MaxMessageSize),
+		grpc.MaxSendMsgSize(s.limits.MaxMessageSize),
+	)
 	runnerpb.RegisterRunnerServer(grpcServer, s)
 	s.logger.Info("runner grpc listening", "socket", s.cfg.SocketPath)
 
@@ -208,12 +213,14 @@ func (s *Server) Exec(req *runnerpb.ExecRequest, stream runnerpb.Runner_ExecServ
 		},
 	}); err != nil {
 		log.Warn("runner exec stream start failed", "err", err)
+		s.reapRun(req.RunId, handle)
 		return err
 	}
 
 	count, err := s.streamExecEvents(stream, req.RunId, handle.Events())
 	if err != nil {
 		log.Warn("runner exec stream failed", "err", err, "events", count)
+		s.reapRun(req.RunId, handle)
 		return err
 	}
 	return s.finishRun(stream, req.RunId, handle, started, count)
@@ -257,12 +264,14 @@ func (s *Server) ExecResume(req *runnerpb.ExecResumeRequest, stream runnerpb.Run
 		},
 	}); err != nil {
 		log.Warn("runner exec resume stream start failed", "err", err)
+		s.reapRun(req.RunId, handle)
 		return err
 	}
 
 	count, err := s.streamExecEvents(stream, req.RunId, handle.Events())
 	if err != nil {
 		log.Warn("runner exec resume stream failed", "err", err, "events", count)
+		s.reapRun(req.RunId, handle)
 		return err
 	}
 	return s.finishRun(stream, req.RunId, handle, started, count)
@@ -330,8 +339,8 @@ func (s *Server) RunCommand(req *runnerpb.RunCommandRequest, stream runnerpb.Run
 	outputCh := make(chan *runnerpb.CommandOutput, 128)
 	var wg sync.WaitGroup
 	wg.Add(2)
-	go readCommandStream(&wg, stdout, runnerpb.StreamKind_STREAM_KIND_STDOUT, outputCh)
-	go readCommandStream(&wg, stderr, runnerpb.StreamKind_STREAM_KIND_STDERR, outputCh)
+	go readCommandStream(&wg, stdout, runnerpb.StreamKind_STREAM_KIND_STDOUT, outputCh, s.limits.MaxTextFieldSize)
+	go readCommandStream(&wg, stderr, runnerpb.StreamKind_STREAM_KIND_STDERR, outputCh, s.limits.MaxTextFieldSize)
 	go func() {
 		wg.Wait()
 		close(outputCh)
@@ -442,6 +451,21 @@ func (s *Server) lookup(runID string) runProcess {
 	return proc
 }
 
+func (s *Server) reapRun(runID string, handle core.RunHandle) {
+	if handle == nil {
+		return
+	}
+	log := s.log(context.Background()).With("run_id", runID)
+	go func() {
+		result, waitErr := handle.Wait(context.Background())
+		if waitErr != nil {
+			log.Warn("runner exec cleanup wait failed", "err", waitErr)
+			return
+		}
+		log.Info("runner exec cleanup finished", "exit_code", result.ExitCode)
+	}()
+}
+
 type execStream interface {
 	Context() context.Context
 	Send(*runnerpb.RunnerEvent) error
@@ -463,7 +487,7 @@ func (s *Server) streamExecEvents(stream execStream, runID string, events core.E
 		payload := &runnerpb.RunnerEvent{
 			RunId: runID,
 			Payload: &runnerpb.RunnerEvent_Exec{
-				Exec: toPBExecEvent(event),
+				Exec: toPBExecEvent(event, s.limits.MaxTextFieldSize),
 			},
 		}
 		if err := stream.Send(payload); err != nil {
@@ -542,15 +566,78 @@ func commandForRequest(req *runnerpb.RunCommandRequest) (*exec.Cmd, error) {
 	return exec.Command(parts[0], parts[1:]...), nil
 }
 
-func readCommandStream(wg *sync.WaitGroup, reader io.Reader, kind runnerpb.StreamKind, outputCh chan<- *runnerpb.CommandOutput) {
+func readCommandStream(wg *sync.WaitGroup, reader io.Reader, kind runnerpb.StreamKind, outputCh chan<- *runnerpb.CommandOutput, maxTextFieldSize int) {
 	defer wg.Done()
-	scanner := bufio.NewScanner(reader)
-	buf := make([]byte, 0, 64*1024)
-	scanner.Buffer(buf, 1024*1024)
-	for scanner.Scan() {
-		text := scanner.Text()
-		outputCh <- &runnerpb.CommandOutput{Stream: kind, Text: text}
+	buf := bufio.NewReader(reader)
+	label := "stdout output"
+	if kind == runnerpb.StreamKind_STREAM_KIND_STDERR {
+		label = "stderr output"
 	}
+	for {
+		text, truncated, total, err := readLineLimited(buf, maxTextFieldSize)
+		if err != nil && !errors.Is(err, io.EOF) {
+			return
+		}
+		if err == nil || total > 0 || truncated {
+			outputCh <- &runnerpb.CommandOutput{Stream: kind, Text: text}
+			if truncated {
+				notice := fmt.Sprintf("%s truncated: original=%d bytes, limit=%d bytes", label, total, maxTextFieldSize)
+				outputCh <- &runnerpb.CommandOutput{Stream: runnerpb.StreamKind_STREAM_KIND_STDOUT, Text: schema.TruncateMarker + notice}
+			}
+		}
+		if errors.Is(err, io.EOF) {
+			return
+		}
+	}
+}
+
+func readLineLimited(reader *bufio.Reader, limit int) (string, bool, int, error) {
+	if limit <= 0 {
+		limit = defaultMaxTextFieldSize
+	}
+	var out []byte
+	truncated := false
+	total := 0
+	eof := false
+	for {
+		frag, isPrefix, err := reader.ReadLine()
+		if err != nil && !errors.Is(err, io.EOF) {
+			return string(out), truncated, total, err
+		}
+		if errors.Is(err, io.EOF) {
+			if len(frag) == 0 && total == 0 {
+				return "", false, 0, io.EOF
+			}
+			eof = true
+		}
+		total += len(frag)
+		if !truncated {
+			if len(out)+len(frag) > limit {
+				allowed := limit - len(out)
+				if allowed > 0 {
+					out = append(out, frag[:allowed]...)
+				}
+				truncated = true
+			} else {
+				out = append(out, frag...)
+			}
+		}
+		if !isPrefix || errors.Is(err, io.EOF) {
+			break
+		}
+	}
+	line := string(out)
+	if truncated {
+		if limit > 3 {
+			line = truncateString(line, limit-3) + "..."
+		} else {
+			line = truncateString(line, limit)
+		}
+	}
+	if eof {
+		return line, truncated, total, io.EOF
+	}
+	return line, truncated, total, nil
 }
 
 func fromPBSignal(sig runnerpb.ProcessSignal) core.ProcessSignal {

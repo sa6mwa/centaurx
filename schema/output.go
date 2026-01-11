@@ -18,6 +18,9 @@ const WorkedForMarker = "\x1e"
 // HelpMarker prefixes markdown-enabled help lines.
 const HelpMarker = "\x16"
 
+// TruncateMarker prefixes truncation notices (highlighted).
+const TruncateMarker = "\x15"
+
 // AboutVersionMarker prefixes the version line in /version output.
 const AboutVersionMarker = "\x17"
 

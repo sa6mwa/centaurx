@@ -52,6 +52,8 @@ func Load(path string) (Config, error) {
 	v.SetDefault("runner.idle_timeout_hours", cfg.Runner.IdleTimeout)
 	v.SetDefault("runner.keepalive_interval_seconds", cfg.Runner.KeepaliveIntervalSeconds)
 	v.SetDefault("runner.keepalive_misses", cfg.Runner.KeepaliveMisses)
+	v.SetDefault("runner.grpc_limits.max_message_size", cfg.Runner.GRPCLimits.MaxMessageSize)
+	v.SetDefault("runner.grpc_limits.max_text_field_size", cfg.Runner.GRPCLimits.MaxTextFieldSize)
 	v.SetDefault("runner.build_timeout_minutes", cfg.Runner.BuildTimeout)
 	v.SetDefault("runner.pull_timeout_minutes", cfg.Runner.PullTimeout)
 	v.SetDefault("runner.limits.cpu_percent", cfg.Runner.Limits.CPUPercent)

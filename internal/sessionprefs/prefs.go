@@ -8,8 +8,7 @@ import (
 
 // Prefs captures per-session preferences.
 type Prefs struct {
-	FullCommandOutput bool
-	ActiveTab         schema.TabID
+	ActiveTab schema.TabID
 }
 
 type prefsKey struct{}

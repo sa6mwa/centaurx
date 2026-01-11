@@ -34,7 +34,7 @@ Checklist-style backlog organized for small, reviewable steps.
     - [x] Remove `stderr:` prefix; instead render stderr lines in a high-contrast pink (outrun palette) with bold styling in SSH TUI.
     - [x] Ensure error lines remain red across both SSH and web UI.
   - [x] Markdown rendering (SSH TUI + web UI) per `MESSAGES.md`:
-    - [x] `item.type: command_execution` stays plain (no markdown), but add `/togglefullcommandoutput` (default terse: max 5 lines of command + output) with mode toggle persisted per user/session.
+    - [x] `item.type: command_execution` stays plain (no markdown). `/togglefullcommandoutput` was removed in favor of always showing full output (buffer/line truncation applies).
     - [x] `item.type: reasoning` render markdown; default italic; bold is bold-italic; apply distinct outrun blue/pink color (not same as agent text).
     - [x] `item.type: agent_message` render markdown; bold/italic styles; inline code in accent color.
     - [x] Decide whether to adopt a markdown renderer or a minimal internal parser (document the choice + tests).

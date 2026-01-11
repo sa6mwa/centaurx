@@ -6,6 +6,8 @@ import (
 	"strings"
 
 	"gopkg.in/yaml.v3"
+
+	"pkt.systems/centaurx/internal/bytesize"
 )
 
 // Config defines the runner-only configuration file.
@@ -18,6 +20,13 @@ type Config struct {
 	CommandNice              int               `yaml:"command_nice"`
 	KeepaliveIntervalSeconds int               `yaml:"keepalive_interval_seconds"`
 	KeepaliveMisses          int               `yaml:"keepalive_misses"`
+	GRPCLimits               GRPCLimits        `yaml:"grpc_limits"`
+}
+
+// GRPCLimits configures gRPC payload and field size limits.
+type GRPCLimits struct {
+	MaxMessageSize   string `yaml:"max_message_size"`
+	MaxTextFieldSize string `yaml:"max_text_field_size"`
 }
 
 // Load parses a runner-only config file.
@@ -52,6 +61,12 @@ func Load(path string) (Config, error) {
 	}
 	if cfg.CommandNice == 0 {
 		cfg.CommandNice = 5
+	}
+	if strings.TrimSpace(cfg.GRPCLimits.MaxMessageSize) == "" {
+		cfg.GRPCLimits.MaxMessageSize = bytesize.FormatIEC(bytesize.DefaultGRPCMaxMessageSize)
+	}
+	if strings.TrimSpace(cfg.GRPCLimits.MaxTextFieldSize) == "" {
+		cfg.GRPCLimits.MaxTextFieldSize = bytesize.FormatIEC(bytesize.DefaultGRPCMaxTextFieldSize)
 	}
 	return cfg, nil
 }

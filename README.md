@@ -55,6 +55,9 @@ runner:
     memory_percent: 70
   exec_nice: 10
   command_nice: 5
+  grpc_limits:
+    max_message_size: 32MiB
+    max_text_field_size: 1MiB
 ```
 
 ## Containerization

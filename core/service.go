@@ -1205,9 +1205,6 @@ func (s *service) consumeEvents(ctx context.Context, userID schema.UserID, tabID
 			s.appendLine(log, userID, tabID, fmt.Sprintf("render error: %v", err))
 			continue
 		}
-		if event.Item != nil && event.Item.Type == schema.ItemCommandExecution {
-			lines = trimCommandLines(ctx, lines)
-		}
 		if len(lines) > 0 {
 			s.appendLines(log, userID, tabID, lines)
 		}
@@ -1250,21 +1247,6 @@ func (s *service) consumeEvents(ctx context.Context, userID schema.UserID, tabID
 	if event != nil {
 		s.emitTabEvent(*event)
 	}
-}
-
-const maxCommandLinesTerse = 5
-
-func trimCommandLines(ctx context.Context, lines []string) []string {
-	if len(lines) == 0 {
-		return lines
-	}
-	if prefs := sessionprefs.FromContext(ctx); prefs != nil && prefs.FullCommandOutput {
-		return lines
-	}
-	if len(lines) > maxCommandLinesTerse {
-		return lines[:maxCommandLinesTerse]
-	}
-	return lines
 }
 
 func (s *service) appendErrorLine(log pslog.Logger, userID schema.UserID, tabID schema.TabID, err error) {

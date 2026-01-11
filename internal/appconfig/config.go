@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"pkt.systems/centaurx/internal/bytesize"
 	"pkt.systems/centaurx/schema"
 )
 
@@ -55,6 +56,7 @@ type RunnerConfig struct {
 	IdleTimeout              int               `mapstructure:"idle_timeout_hours" yaml:"idle_timeout_hours"`
 	KeepaliveIntervalSeconds int               `mapstructure:"keepalive_interval_seconds" yaml:"keepalive_interval_seconds"`
 	KeepaliveMisses          int               `mapstructure:"keepalive_misses" yaml:"keepalive_misses"`
+	GRPCLimits               RunnerGRPCLimits  `mapstructure:"grpc_limits" yaml:"grpc_limits"`
 	Podman                   PodmanConfig      `mapstructure:"podman" yaml:"podman"`
 	Containerd               ContainerdConfig  `mapstructure:"containerd" yaml:"containerd"`
 	BuildKit                 BuildKitConfig    `mapstructure:"buildkit" yaml:"buildkit"`
@@ -125,6 +127,12 @@ type RunnerLimits struct {
 	MemoryPercent int `mapstructure:"memory_percent" yaml:"memory_percent"`
 }
 
+// RunnerGRPCLimits configures gRPC payload and field size limits.
+type RunnerGRPCLimits struct {
+	MaxMessageSize   string `mapstructure:"max_message_size" yaml:"max_message_size"`
+	MaxTextFieldSize string `mapstructure:"max_text_field_size" yaml:"max_text_field_size"`
+}
+
 // DefaultConfig returns a config with sensible defaults.
 func DefaultConfig() (Config, error) {
 	home, err := os.UserHomeDir()
@@ -168,6 +176,10 @@ func DefaultConfig() (Config, error) {
 			KeepaliveMisses:          3,
 			BuildTimeout:             20,
 			PullTimeout:              5,
+			GRPCLimits: RunnerGRPCLimits{
+				MaxMessageSize:   bytesize.FormatIEC(bytesize.DefaultGRPCMaxMessageSize),
+				MaxTextFieldSize: bytesize.FormatIEC(bytesize.DefaultGRPCMaxTextFieldSize),
+			},
 			Limits: RunnerLimits{
 				CPUPercent:    70,
 				MemoryPercent: 70,

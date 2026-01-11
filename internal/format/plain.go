@@ -84,6 +84,10 @@ func markLines(marker string, lines []string) []string {
 	}
 	marked := make([]string, 0, len(lines))
 	for _, line := range lines {
+		if strings.HasPrefix(line, schema.TruncateMarker) {
+			marked = append(marked, line)
+			continue
+		}
 		marked = append(marked, marker+line)
 	}
 	return marked

@@ -61,6 +61,10 @@ func newServeCmd() *cobra.Command {
 			if err := validateRunnerConfig(cfg); err != nil {
 				return err
 			}
+			grpcLimits, err := resolveGRPCLimits("runner.grpc_limits", cfg.Runner.GRPCLimits.MaxMessageSize, cfg.Runner.GRPCLimits.MaxTextFieldSize)
+			if err != nil {
+				return err
+			}
 			if err := ensureUserHomes(cfg, logger); err != nil {
 				return err
 			}
@@ -86,7 +90,7 @@ func newServeCmd() *cobra.Command {
 			}
 			logger.Info("runner image verify ok", "image", cfg.Runner.Image)
 			logger.Info("runner runtime verify start", "image", cfg.Runner.Image, "binary", cfg.Runner.Binary)
-			if err := verifyRunnerRuntime(cmd.Context(), rt, cfg); err != nil {
+			if err := verifyRunnerRuntime(cmd.Context(), rt, cfg, grpcLimits); err != nil {
 				return err
 			}
 			logger.Info("runner runtime verify ok", "binary", cfg.Runner.Binary)
@@ -121,27 +125,29 @@ func newServeCmd() *cobra.Command {
 				DisableAuditLogging: cfg.Logging.DisableAuditTrails,
 			}
 			runnerProvider, err := runnercontainer.NewProvider(cmd.Context(), runnercontainer.Config{
-				Image:             cfg.Runner.Image,
-				RepoRoot:          cfg.RepoRoot,
-				RunnerRepoRoot:    cfg.Runner.RepoRoot,
-				HostRepoRoot:      cfg.Runner.HostRepoRoot,
-				HostStateDir:      cfg.Runner.HostStateDir,
-				SockDir:           cfg.Runner.SockDir,
-				StateDir:          cfg.StateDir,
-				SkelData:          userhome.DefaultTemplateData(cfg),
-				SSHAgentDir:       cfg.SSH.AgentDir,
-				RunnerBinary:      cfg.Runner.Binary,
-				RunnerArgs:        cfg.Runner.Args,
-				RunnerEnv:         cfg.Runner.Env,
-				GitSSHDebug:       cfg.Runner.GitSSHDebug,
-				ContainerScope:    cfg.Runner.ContainerScope,
-				ExecNice:          cfg.Runner.ExecNice,
-				CommandNice:       cfg.Runner.CommandNice,
-				IdleTimeout:       time.Duration(cfg.Runner.IdleTimeout) * time.Hour,
-				KeepaliveInterval: time.Duration(cfg.Runner.KeepaliveIntervalSeconds) * time.Second,
-				KeepaliveMisses:   cfg.Runner.KeepaliveMisses,
-				CPUPercent:        cfg.Runner.Limits.CPUPercent,
-				MemoryPercent:     cfg.Runner.Limits.MemoryPercent,
+				Image:                cfg.Runner.Image,
+				RepoRoot:             cfg.RepoRoot,
+				RunnerRepoRoot:       cfg.Runner.RepoRoot,
+				HostRepoRoot:         cfg.Runner.HostRepoRoot,
+				HostStateDir:         cfg.Runner.HostStateDir,
+				SockDir:              cfg.Runner.SockDir,
+				StateDir:             cfg.StateDir,
+				SkelData:             userhome.DefaultTemplateData(cfg),
+				SSHAgentDir:          cfg.SSH.AgentDir,
+				RunnerBinary:         cfg.Runner.Binary,
+				RunnerArgs:           cfg.Runner.Args,
+				RunnerEnv:            cfg.Runner.Env,
+				GitSSHDebug:          cfg.Runner.GitSSHDebug,
+				ContainerScope:       cfg.Runner.ContainerScope,
+				ExecNice:             cfg.Runner.ExecNice,
+				CommandNice:          cfg.Runner.CommandNice,
+				IdleTimeout:          time.Duration(cfg.Runner.IdleTimeout) * time.Hour,
+				KeepaliveInterval:    time.Duration(cfg.Runner.KeepaliveIntervalSeconds) * time.Second,
+				KeepaliveMisses:      cfg.Runner.KeepaliveMisses,
+				CPUPercent:           cfg.Runner.Limits.CPUPercent,
+				MemoryPercent:        cfg.Runner.Limits.MemoryPercent,
+				GRPCMaxMessageSize:   grpcLimits.maxMessageSize,
+				GRPCMaxTextFieldSize: grpcLimits.maxTextFieldSize,
 			}, rt, agentManager)
 			if err != nil {
 				return err
@@ -294,7 +300,7 @@ func ensureUserHomes(cfg appconfig.Config, logger pslog.Logger) error {
 	return nil
 }
 
-func verifyRunnerRuntime(ctx context.Context, rt shipohoy.Runtime, cfg appconfig.Config) error {
+func verifyRunnerRuntime(ctx context.Context, rt shipohoy.Runtime, cfg appconfig.Config, limits grpcLimits) error {
 	log := pslog.Ctx(ctx)
 	hostStateDir := strings.TrimSpace(cfg.Runner.HostStateDir)
 	if hostStateDir == "" {
@@ -343,7 +349,7 @@ func verifyRunnerRuntime(ctx context.Context, rt shipohoy.Runtime, cfg appconfig
 	spec := shipohoy.ContainerSpec{
 		Name:           name,
 		Image:          cfg.Runner.Image,
-		Command:        runnerVerifyCommand(cfg, containerSocketPath),
+		Command:        runnerVerifyCommand(cfg, containerSocketPath, limits),
 		Env:            env,
 		WorkingDir:     containerHome,
 		ReadOnlyRootfs: true,
@@ -391,7 +397,9 @@ func verifyRunnerRuntime(ctx context.Context, rt shipohoy.Runtime, cfg appconfig
 		return fmt.Errorf("runner runtime verify failed (socket): %w", err)
 	}
 
-	client, err := runnergrpc.Dial(ctx, socketPath)
+	client, err := runnergrpc.DialWithConfig(ctx, socketPath, runnergrpc.ClientConfig{
+		MaxMessageSize: limits.maxMessageSize,
+	})
 	if err != nil {
 		log.Warn("runner runtime verify socket dial failed", "err", err)
 		logVerifyContainerTail(context.Background(), rt, log, handle, "socket dial failed")
@@ -415,7 +423,11 @@ func verifyRunnerRuntime(ctx context.Context, rt shipohoy.Runtime, cfg appconfig
 		logVerifyContainerTail(context.Background(), rt, log, handle, "command start failed")
 		return fmt.Errorf("runner runtime verify failed (command start): %w", err)
 	}
-	defer handleCmd.Close()
+	defer func() {
+		if err := handleCmd.Close(); err != nil {
+			log.Warn("runner runtime verify command close failed", "err", err)
+		}
+	}()
 
 	var output bytes.Buffer
 	stream := handleCmd.Outputs()
@@ -446,7 +458,7 @@ func verifyRunnerRuntime(ctx context.Context, rt shipohoy.Runtime, cfg appconfig
 	return nil
 }
 
-func runnerVerifyCommand(cfg appconfig.Config, socketPath string) []string {
+func runnerVerifyCommand(cfg appconfig.Config, socketPath string, limits grpcLimits) []string {
 	command := []string{"runner", "--socket-path", socketPath, "--binary", cfg.Runner.Binary}
 	for _, arg := range cfg.Runner.Args {
 		if strings.TrimSpace(arg) == "" {
@@ -462,6 +474,12 @@ func runnerVerifyCommand(cfg appconfig.Config, socketPath string) []string {
 	}
 	if cfg.Runner.CommandNice != 0 {
 		command = append(command, "--command-nice", fmt.Sprintf("%d", cfg.Runner.CommandNice))
+	}
+	if limits.maxMessageSize > 0 {
+		command = append(command, "--grpc-max-message-size", fmt.Sprintf("%d", limits.maxMessageSize))
+	}
+	if limits.maxTextFieldSize > 0 {
+		command = append(command, "--grpc-max-text-field-size", fmt.Sprintf("%d", limits.maxTextFieldSize))
 	}
 	return command
 }
@@ -572,6 +590,9 @@ func validateRunnerConfig(cfg appconfig.Config) error {
 	}
 	if cfg.Runner.Limits.MemoryPercent < 0 || cfg.Runner.Limits.MemoryPercent > 100 {
 		return fmt.Errorf("runner.limits.memory_percent must be between 0 and 100")
+	}
+	if _, err := resolveGRPCLimits("runner.grpc_limits", cfg.Runner.GRPCLimits.MaxMessageSize, cfg.Runner.GRPCLimits.MaxTextFieldSize); err != nil {
+		return err
 	}
 	hostRepoRoot := filepath.Clean(cfg.Runner.HostRepoRoot)
 	runnerRepoRoot := filepath.Clean(cfg.Runner.RepoRoot)

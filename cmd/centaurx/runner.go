@@ -25,17 +25,19 @@ func newRunnerCmd() *cobra.Command {
 	var keepaliveMisses int
 	var execNice int
 	var commandNice int
+	var grpcMaxMessageSize string
+	var grpcMaxTextFieldSize string
 	cmd := &cobra.Command{
 		Use:   "runner",
 		Short: "Start the runner daemon",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			logger := pslog.Ctx(cmd.Context())
 
-			cfg, err := loadRunnerConfig(cfgPath, socketPath, binaryPath, runnerArgs, runnerEnv, keepaliveInterval, keepaliveMisses, execNice, commandNice)
+			cfg, err := loadRunnerConfig(cfgPath, socketPath, binaryPath, runnerArgs, runnerEnv, keepaliveInterval, keepaliveMisses, execNice, commandNice, grpcMaxMessageSize, grpcMaxTextFieldSize)
 			if err != nil {
 				return err
 			}
-			logger.Info("runner config loaded", "binary", cfg.Binary, "args", len(cfg.Args), "env", len(cfg.Env), "keepalive_interval", cfg.KeepaliveInterval, "keepalive_misses", cfg.KeepaliveMisses, "exec_nice", cfg.ExecNice, "command_nice", cfg.CommandNice)
+			logger.Info("runner config loaded", "binary", cfg.Binary, "args", len(cfg.Args), "env", len(cfg.Env), "keepalive_interval", cfg.KeepaliveInterval, "keepalive_misses", cfg.KeepaliveMisses, "exec_nice", cfg.ExecNice, "command_nice", cfg.CommandNice, "grpc_max_message_size", cfg.GRPCMaxMessageSize, "grpc_max_text_field_size", cfg.GRPCMaxTextFieldSize)
 
 			runner, err := codex.NewRunner(codex.Config{
 				BinaryPath: cfg.Binary,
@@ -52,6 +54,10 @@ func newRunnerCmd() *cobra.Command {
 				KeepaliveInterval: cfg.KeepaliveInterval,
 				KeepaliveMisses:   cfg.KeepaliveMisses,
 				CommandNice:       cfg.CommandNice,
+				Limits: runnergrpc.Limits{
+					MaxMessageSize:   cfg.GRPCMaxMessageSize,
+					MaxTextFieldSize: cfg.GRPCMaxTextFieldSize,
+				},
 			}, runner)
 
 			ctx, stop := signal.NotifyContext(cmd.Context(), syscall.SIGINT, syscall.SIGTERM)
@@ -70,6 +76,8 @@ func newRunnerCmd() *cobra.Command {
 	cmd.Flags().IntVar(&keepaliveMisses, "keepalive-misses", 0, "runner keepalive misses before exit")
 	cmd.Flags().IntVar(&execNice, "exec-nice", 0, "nice value for codex exec processes")
 	cmd.Flags().IntVar(&commandNice, "command-nice", 0, "nice value for shell command processes")
+	cmd.Flags().StringVar(&grpcMaxMessageSize, "grpc-max-message-size", "", "max gRPC message size (e.g. 32MiB)")
+	cmd.Flags().StringVar(&grpcMaxTextFieldSize, "grpc-max-text-field-size", "", "max gRPC text field size (e.g. 1MiB)")
 	return cmd
 }
 
@@ -85,17 +93,19 @@ func flattenEnv(env map[string]string) []string {
 }
 
 type runnerConfig struct {
-	SocketPath        string
-	Binary            string
-	Args              []string
-	Env               []string
-	KeepaliveInterval time.Duration
-	KeepaliveMisses   int
-	ExecNice          int
-	CommandNice       int
+	SocketPath           string
+	Binary               string
+	Args                 []string
+	Env                  []string
+	KeepaliveInterval    time.Duration
+	KeepaliveMisses      int
+	ExecNice             int
+	CommandNice          int
+	GRPCMaxMessageSize   int
+	GRPCMaxTextFieldSize int
 }
 
-func loadRunnerConfig(cfgPath, socketPath, binaryPath string, args, env []string, keepaliveInterval time.Duration, keepaliveMisses int, execNice, commandNice int) (runnerConfig, error) {
+func loadRunnerConfig(cfgPath, socketPath, binaryPath string, args, env []string, keepaliveInterval time.Duration, keepaliveMisses int, execNice, commandNice int, grpcMaxMessageSize, grpcMaxTextFieldSize string) (runnerConfig, error) {
 	if strings.TrimSpace(cfgPath) == "" {
 		cfg := runnerConfig{
 			SocketPath:        socketPath,
@@ -125,6 +135,12 @@ func loadRunnerConfig(cfgPath, socketPath, binaryPath string, args, env []string
 		if cfg.CommandNice == 0 {
 			cfg.CommandNice = 5
 		}
+		limits, err := resolveGRPCLimits("grpc_limits", grpcMaxMessageSize, grpcMaxTextFieldSize)
+		if err != nil {
+			return runnerConfig{}, err
+		}
+		cfg.GRPCMaxMessageSize = limits.maxMessageSize
+		cfg.GRPCMaxTextFieldSize = limits.maxTextFieldSize
 		return cfg, nil
 	}
 
@@ -156,16 +172,28 @@ func loadRunnerConfig(cfgPath, socketPath, binaryPath string, args, env []string
 	if commandNice != 0 {
 		fileCfg.CommandNice = commandNice
 	}
+	if strings.TrimSpace(grpcMaxMessageSize) != "" {
+		fileCfg.GRPCLimits.MaxMessageSize = grpcMaxMessageSize
+	}
+	if strings.TrimSpace(grpcMaxTextFieldSize) != "" {
+		fileCfg.GRPCLimits.MaxTextFieldSize = grpcMaxTextFieldSize
+	}
+	limits, err := resolveGRPCLimits("grpc_limits", fileCfg.GRPCLimits.MaxMessageSize, fileCfg.GRPCLimits.MaxTextFieldSize)
+	if err != nil {
+		return runnerConfig{}, err
+	}
 
 	return runnerConfig{
-		SocketPath:        fileCfg.SocketPath,
-		Binary:            fileCfg.Binary,
-		Args:              fileCfg.Args,
-		Env:               flattenEnv(fileCfg.Env),
-		KeepaliveInterval: time.Duration(fileCfg.KeepaliveIntervalSeconds) * time.Second,
-		KeepaliveMisses:   fileCfg.KeepaliveMisses,
-		ExecNice:          fileCfg.ExecNice,
-		CommandNice:       fileCfg.CommandNice,
+		SocketPath:           fileCfg.SocketPath,
+		Binary:               fileCfg.Binary,
+		Args:                 fileCfg.Args,
+		Env:                  flattenEnv(fileCfg.Env),
+		KeepaliveInterval:    time.Duration(fileCfg.KeepaliveIntervalSeconds) * time.Second,
+		KeepaliveMisses:      fileCfg.KeepaliveMisses,
+		ExecNice:             fileCfg.ExecNice,
+		CommandNice:          fileCfg.CommandNice,
+		GRPCMaxMessageSize:   limits.maxMessageSize,
+		GRPCMaxTextFieldSize: limits.maxTextFieldSize,
 	}, nil
 }
 

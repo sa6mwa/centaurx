@@ -142,8 +142,6 @@ func (h *Handler) Handle(ctx context.Context, userID schema.UserID, tabID schema
 		return true, h.handleRotateSSHKey(ctx, userID, tabID, cmd)
 	case "theme":
 		return true, h.handleTheme(ctx, userID, tabID, cmd)
-	case "togglefullcommandoutput":
-		return true, h.handleToggleFullCommandOutput(ctx, userID, tabID)
 	case "status":
 		return true, h.handleStatus(ctx, userID, tabID)
 	case "version":
@@ -621,23 +619,6 @@ func (h *Handler) handleTheme(ctx context.Context, userID schema.UserID, tabID s
 	return nil
 }
 
-func (h *Handler) handleToggleFullCommandOutput(ctx context.Context, userID schema.UserID, tabID schema.TabID) error {
-	log := logx.WithUserTab(ctx, userID, tabID)
-	prefs := sessionprefs.FromContext(ctx)
-	if prefs == nil {
-		log.Warn("command output toggle rejected", "reason", "session preferences unavailable")
-		return errors.New("session preferences unavailable")
-	}
-	prefs.FullCommandOutput = !prefs.FullCommandOutput
-	mode := "terse"
-	if prefs.FullCommandOutput {
-		mode = "full"
-	}
-	h.appendLine(ctx, userID, tabID, "command output: "+mode)
-	log.Info("command output toggled", "mode", mode)
-	return nil
-}
-
 func (h *Handler) handleStatus(ctx context.Context, userID schema.UserID, tabID schema.TabID) error {
 	log := logx.WithUserTab(ctx, userID, tabID)
 	if tabID == "" {
@@ -1087,7 +1068,6 @@ func helpLines(models []schema.ModelID) []string {
 		schema.HelpMarker + "**/rmloginpubkey** `<id>` - remove SSH login public key by id",
 		schema.HelpMarker + "**/pubkey** - show your git SSH public key",
 		schema.HelpMarker + "**/rotatesshkey** `[affirm]` - rotate your git SSH key (affirm skips prompt)",
-		schema.HelpMarker + "**/togglefullcommandoutput** - toggle full command output",
 		schema.HelpMarker + "**/theme** `<name>` - set UI theme (available: " + strings.Join(formatThemes(schema.AvailableThemes()), ", ") + ")",
 		schema.HelpMarker + "**/version** - show version information",
 		schema.HelpMarker + "**!** `<cmd>` - run a shell command in the repo",

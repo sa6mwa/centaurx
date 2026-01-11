@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"pkt.systems/centaurx/internal/bytesize"
 )
 
 func TestLoadDefaultsAndEnv(t *testing.T) {
@@ -27,6 +29,12 @@ socket_path: $SOCK_PATH
 	}
 	if cfg.ExecNice != 10 || cfg.CommandNice != 5 {
 		t.Fatalf("expected default nice values, got %d/%d", cfg.ExecNice, cfg.CommandNice)
+	}
+	if cfg.GRPCLimits.MaxMessageSize != bytesize.FormatIEC(bytesize.DefaultGRPCMaxMessageSize) {
+		t.Fatalf("expected default grpc max message size, got %q", cfg.GRPCLimits.MaxMessageSize)
+	}
+	if cfg.GRPCLimits.MaxTextFieldSize != bytesize.FormatIEC(bytesize.DefaultGRPCMaxTextFieldSize) {
+		t.Fatalf("expected default grpc max text field size, got %q", cfg.GRPCLimits.MaxTextFieldSize)
 	}
 }
 

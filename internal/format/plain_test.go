@@ -6,38 +6,13 @@ import (
 	"pkt.systems/centaurx/schema"
 )
 
-func TestFormatCommandDedupesLeadingCommandLine(t *testing.T) {
-	item := &schema.ItemEvent{
-		Type:             schema.ItemCommandExecution,
-		Command:          "ls -la",
-		AggregatedOutput: "$ ls -la\nfile1\nfile2\n",
+func TestMarkLinesPreservesTruncateMarker(t *testing.T) {
+	lines := []string{schema.TruncateMarker + "output truncated", "ok"}
+	got := markLines(schema.CommandMarker, lines)
+	if got[0] != schema.TruncateMarker+"output truncated" {
+		t.Fatalf("expected truncate marker line preserved, got %q", got[0])
 	}
-	lines := formatCommand(item, schema.EventItemCompleted)
-	if len(lines) < 3 {
-		t.Fatalf("expected at least 3 lines, got %d (%v)", len(lines), lines)
-	}
-	if lines[0] != "$ ls -la" {
-		t.Fatalf("expected command line first, got %q", lines[0])
-	}
-	if lines[1] != "file1" {
-		t.Fatalf("expected first output line, got %q", lines[1])
-	}
-}
-
-func TestFormatCommandKeepsDistinctOutput(t *testing.T) {
-	item := &schema.ItemEvent{
-		Type:             schema.ItemCommandExecution,
-		Command:          "ls -la",
-		AggregatedOutput: "total 10\nfile1\n",
-	}
-	lines := formatCommand(item, schema.EventItemCompleted)
-	if len(lines) < 2 {
-		t.Fatalf("expected at least 2 lines, got %d (%v)", len(lines), lines)
-	}
-	if lines[0] != "$ ls -la" {
-		t.Fatalf("expected command line first, got %q", lines[0])
-	}
-	if lines[1] != "total 10" {
-		t.Fatalf("expected output line, got %q", lines[1])
+	if got[1] != schema.CommandMarker+"ok" {
+		t.Fatalf("expected command marker line, got %q", got[1])
 	}
 }

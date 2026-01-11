@@ -45,6 +45,7 @@
   const REASONING_MARKER = '\u001d';
   const STDERR_MARKER = '\u001f';
   const WORKED_MARKER = '\u001e';
+  const TRUNCATE_MARKER = '\u0015';
   const HELP_MARKER = '\u0016';
   const ABOUT_VERSION_MARKER = '\u0017';
   const ABOUT_COPYRIGHT_MARKER = '\u0018';
@@ -1205,6 +1206,9 @@
     let text = line || '';
     if (text.startsWith(WORKED_MARKER)) {
       return { text: text.slice(WORKED_MARKER.length), klass: 'worked' };
+    }
+    if (text.startsWith(TRUNCATE_MARKER)) {
+      return { text: text.slice(TRUNCATE_MARKER.length), klass: 'truncate' };
     }
     if (text.startsWith(HELP_MARKER)) {
       return { text: text.slice(HELP_MARKER.length), klass: 'help', markdown: true };

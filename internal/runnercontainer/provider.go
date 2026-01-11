@@ -50,31 +50,33 @@ func parseContainerScope(value string) containerScope {
 
 // Config configures the runner container provider.
 type Config struct {
-	Image             string
-	RepoRoot          string
-	RunnerRepoRoot    string
-	HostRepoRoot      string
-	HostStateDir      string
-	SockDir           string
-	StateDir          string
-	SkelData          userhome.TemplateData
-	SSHAgentDir       string
-	RunnerBinary      string
-	RunnerArgs        []string
-	RunnerEnv         map[string]string
-	GitSSHDebug       bool
-	ContainerScope    string
-	ExecNice          int
-	CommandNice       int
-	IdleTimeout       time.Duration
-	KeepaliveInterval time.Duration
-	KeepaliveMisses   int
-	NamePrefix        string
-	LogBufferBytes    int
-	SocketWait        time.Duration
-	SocketRetryWait   time.Duration
-	CPUPercent        int
-	MemoryPercent     int
+	Image                string
+	RepoRoot             string
+	RunnerRepoRoot       string
+	HostRepoRoot         string
+	HostStateDir         string
+	SockDir              string
+	StateDir             string
+	SkelData             userhome.TemplateData
+	SSHAgentDir          string
+	RunnerBinary         string
+	RunnerArgs           []string
+	RunnerEnv            map[string]string
+	GitSSHDebug          bool
+	ContainerScope       string
+	ExecNice             int
+	CommandNice          int
+	IdleTimeout          time.Duration
+	KeepaliveInterval    time.Duration
+	KeepaliveMisses      int
+	NamePrefix           string
+	LogBufferBytes       int
+	SocketWait           time.Duration
+	SocketRetryWait      time.Duration
+	CPUPercent           int
+	MemoryPercent        int
+	GRPCMaxMessageSize   int
+	GRPCMaxTextFieldSize int
 }
 
 // Provider manages per-tab runner containers.
@@ -524,7 +526,9 @@ func (p *Provider) startRunner(ctx context.Context, key tabKey, logTab schema.Ta
 	}
 	log.Info("runner socket ready", "socket", localSocketPath)
 
-	client, err := runnergrpc.Dial(ctx, localSocketPath)
+	client, err := runnergrpc.DialWithConfig(ctx, localSocketPath, runnergrpc.ClientConfig{
+		MaxMessageSize: p.cfg.GRPCMaxMessageSize,
+	})
 	if err != nil {
 		log.Warn("runner grpc dial failed", "err", err)
 		p.logContainerTail(context.Background(), log, handle, "grpc dial failed")
@@ -685,6 +689,12 @@ func (p *Provider) runnerCommand(socketPath string) []string {
 	}
 	if p.cfg.CommandNice != 0 {
 		cmd = append(cmd, "--command-nice", fmt.Sprintf("%d", p.cfg.CommandNice))
+	}
+	if p.cfg.GRPCMaxMessageSize > 0 {
+		cmd = append(cmd, "--grpc-max-message-size", fmt.Sprintf("%d", p.cfg.GRPCMaxMessageSize))
+	}
+	if p.cfg.GRPCMaxTextFieldSize > 0 {
+		cmd = append(cmd, "--grpc-max-text-field-size", fmt.Sprintf("%d", p.cfg.GRPCMaxTextFieldSize))
 	}
 	return cmd
 }

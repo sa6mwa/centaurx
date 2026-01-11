@@ -28,6 +28,11 @@ type Client struct {
 
 // Dial creates a new runner client over a Unix domain socket.
 func Dial(ctx context.Context, socketPath string) (*Client, error) {
+	return DialWithConfig(ctx, socketPath, ClientConfig{})
+}
+
+// DialWithConfig creates a new runner client over a Unix domain socket with custom limits.
+func DialWithConfig(ctx context.Context, socketPath string, cfg ClientConfig) (*Client, error) {
 	if socketPath == "" {
 		return nil, errors.New("runner socket path is required")
 	}
@@ -40,11 +45,16 @@ func Dial(ctx context.Context, socketPath string) (*Client, error) {
 	dialer := func(ctx context.Context, addr string) (net.Conn, error) {
 		return net.Dial("unix", addr)
 	}
+	cfg = normalizeClientConfig(cfg)
 	target := "passthrough:///" + socketPath
 	conn, err := grpc.NewClient(
 		target,
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithContextDialer(dialer),
+		grpc.WithDefaultCallOptions(
+			grpc.MaxCallRecvMsgSize(cfg.MaxMessageSize),
+			grpc.MaxCallSendMsgSize(cfg.MaxMessageSize),
+		),
 	)
 	if err != nil {
 		return nil, err

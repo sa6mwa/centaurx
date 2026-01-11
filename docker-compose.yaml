@@ -2,7 +2,7 @@ name: centaurx
 
 services:
   centaurx:
-    image: docker.io/pktsystems/centaurx:v0.5.1
+    image: docker.io/pktsystems/centaurx:v0.6.0
     container_name: centaurx
     read_only: true
     environment:

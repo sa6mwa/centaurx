@@ -14,6 +14,7 @@ import (
 	"pkt.systems/pslog"
 )
 
+// ResourceCapsFromPercent converts percentage limits into shipohoy resource caps.
 func ResourceCapsFromPercent(cpuPercent, memoryPercent int, logger pslog.Logger) *shipohoy.ResourceCaps {
 	var caps shipohoy.ResourceCaps
 	if cpuNano, ok := nanoCPUsFromPercent(runtime.NumCPU(), cpuPercent); ok {

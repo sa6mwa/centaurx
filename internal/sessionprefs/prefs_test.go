@@ -7,15 +7,14 @@ import (
 
 func TestWithContextAndFromContext(t *testing.T) {
 	prefs := New()
-	prefs.FullCommandOutput = true
 
 	ctx := WithContext(context.Background(), prefs)
 	got := FromContext(ctx)
 	if got == nil {
 		t.Fatalf("expected prefs")
 	}
-	if !got.FullCommandOutput {
-		t.Fatalf("expected pref to be preserved")
+	if got != prefs {
+		t.Fatalf("expected prefs to be preserved")
 	}
 }
 
