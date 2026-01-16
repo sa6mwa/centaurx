@@ -325,7 +325,7 @@ func waitForTerminal(ctx context.Context, needle string, timeout time.Duration) 
 		time.Sleep(100 * time.Millisecond)
 	}
 	var status string
-	_ = chromedp.Evaluate(`(document.getElementById('status')||{}).textContent||''`, &status).Do(ctx)
+	chromedp.Evaluate(`(document.getElementById('status')||{}).textContent||''`, &status).Do(ctx)
 	return fmt.Errorf("timeout waiting for terminal to include %q (last=%q status=%q)", needle, last, status)
 }
 

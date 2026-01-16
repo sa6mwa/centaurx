@@ -83,7 +83,7 @@ func TestServerKeepalivePingKeepsAlive(t *testing.T) {
 				close(pingDone)
 				return
 			case <-ticker.C:
-				_ = client.Ping(context.Background())
+				client.Ping(context.Background())
 			}
 		}
 	}()
@@ -111,7 +111,7 @@ func waitForSocketReady(t *testing.T, socketPath string, timeout time.Duration) 
 	for {
 		conn, err := net.Dial("unix", socketPath)
 		if err == nil {
-			_ = conn.Close()
+			conn.Close()
 			return
 		}
 		if time.Now().After(deadline) {

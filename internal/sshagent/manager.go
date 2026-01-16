@@ -95,7 +95,7 @@ func (m *Manager) EnsureAgent(username string) (string, error) {
 			}
 			return handle.socket, nil
 		}
-		_ = handle.listener.Close()
+		handle.listener.Close()
 		delete(m.agents, username)
 	}
 	m.mu.Unlock()
@@ -113,7 +113,7 @@ func (m *Manager) EnsureAgent(username string) (string, error) {
 		return "", err
 	}
 	socket := filepath.Join(dir, "agent.sock")
-	_ = os.Remove(socket)
+	os.Remove(socket)
 
 	listener, err := net.Listen("unix", socket)
 	if err != nil {
@@ -123,7 +123,7 @@ func (m *Manager) EnsureAgent(username string) (string, error) {
 		return "", err
 	}
 	if err := os.Chmod(socket, 0o600); err != nil {
-		_ = listener.Close()
+		listener.Close()
 		if m.log != nil {
 			m.log.Warn("ssh agent ensure failed", "user", username, "err", err)
 		}
@@ -133,12 +133,12 @@ func (m *Manager) EnsureAgent(username string) (string, error) {
 	keyring := agent.NewKeyring()
 	extended, ok := keyring.(agent.ExtendedAgent)
 	if !ok {
-		_ = listener.Close()
+		listener.Close()
 		return "", errors.New("ssh agent does not support extensions")
 	}
 	wrapped := sessionBindAgent{ExtendedAgent: extended}
 	if err := wrapped.Add(agent.AddedKey{PrivateKey: key, Comment: username}); err != nil {
-		_ = listener.Close()
+		listener.Close()
 		if m.log != nil {
 			m.log.Warn("ssh agent ensure failed", "user", username, "err", err)
 		}
@@ -167,7 +167,7 @@ func (m *Manager) Close() error {
 		if err := handle.listener.Close(); err != nil && lastErr == nil {
 			lastErr = err
 		}
-		_ = os.Remove(handle.socket)
+		os.Remove(handle.socket)
 		delete(m.agents, user)
 	}
 	if m.log != nil {
@@ -183,8 +183,8 @@ func serve(handle *agentHandle) {
 			return
 		}
 		go func(c net.Conn) {
-			_ = agent.ServeAgent(handle.keyring, c)
-			_ = c.Close()
+			agent.ServeAgent(handle.keyring, c)
+			c.Close()
 		}(conn)
 	}
 }
@@ -194,7 +194,7 @@ func probeSocket(path string) bool {
 	if err != nil {
 		return false
 	}
-	_ = conn.Close()
+	conn.Close()
 	return true
 }
 

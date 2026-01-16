@@ -47,7 +47,7 @@ func (c *client) ping(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	defer func() { _ = res.Body.Close() }()
+	defer res.Body.Close()
 	if res.StatusCode >= 300 {
 		return readAPIError(res)
 	}

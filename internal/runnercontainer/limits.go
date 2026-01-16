@@ -80,7 +80,7 @@ func readMemTotalBytes() (int64, error) {
 	if err != nil {
 		return 0, err
 	}
-	defer func() { _ = file.Close() }()
+	defer file.Close()
 	return parseMemTotalBytes(file)
 }
 

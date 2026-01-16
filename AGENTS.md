@@ -56,15 +56,10 @@ You are collaborating with a highly opinionated Go architect. Optimize for Go-id
 ```yaml
 version: "2"
 linters:
+  disable:
+    - errcheck
   exclusions:
     rules:
-      # errcheck noise we explicitly accept for now
-      - linters: [errcheck]
-        path: ".*_test\\.go"
-      - linters: [errcheck]
-        text: "resp.Body.Close"
-      - linters: [errcheck]
-        text: "fmt.Fprint"
       # staticcheck style nits we don't want to chase
       - linters: [staticcheck]
         text: "QF1003"

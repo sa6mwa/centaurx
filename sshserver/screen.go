@@ -15,11 +15,11 @@ func newScreen(out io.Writer) *screen {
 }
 
 func (s *screen) EnterAltScreen() {
-	_, _ = io.WriteString(s.out, "\x1b[?1049h\x1b[H\x1b[2J")
+	io.WriteString(s.out, "\x1b[?1049h\x1b[H\x1b[2J")
 }
 
 func (s *screen) ExitAltScreen() {
-	_, _ = io.WriteString(s.out, "\x1b[?1049l\x1b[?25h")
+	io.WriteString(s.out, "\x1b[?1049l\x1b[?25h")
 }
 
 func (s *screen) Render(lines []string, cursorRow, cursorCol int) error {

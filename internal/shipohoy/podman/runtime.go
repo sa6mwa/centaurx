@@ -90,7 +90,7 @@ func (r *Runtime) ImageExists(ctx context.Context, image string) (bool, error) {
 		log.Warn("podman image check failed", "err", err)
 		return false, err
 	}
-	defer func() { _ = res.Body.Close() }()
+	defer res.Body.Close()
 	if res.StatusCode == 404 {
 		log.Debug("podman image missing")
 		return false, nil
@@ -129,12 +129,12 @@ func (r *Runtime) EnsureImage(ctx context.Context, image string) error {
 		log.Warn("podman image pull failed", "err", err)
 		return err
 	}
-	defer func() { _ = res.Body.Close() }()
+	defer res.Body.Close()
 	if res.StatusCode >= 300 {
 		log.Warn("podman image pull failed", "status", res.StatusCode)
 		return readAPIError(res)
 	}
-	_, _ = io.Copy(io.Discard, res.Body)
+	io.Copy(io.Discard, res.Body)
 	log.Info("podman ensure image ok")
 	return nil
 }
@@ -190,7 +190,7 @@ func (r *Runtime) Stop(ctx context.Context, handle shipohoy.Handle) error {
 		log.Warn("podman stop failed", "err", err)
 		return err
 	}
-	defer func() { _ = res.Body.Close() }()
+	defer res.Body.Close()
 	if res.StatusCode == 304 || res.StatusCode == 404 {
 		log.Info("podman stop skipped", "status", res.StatusCode)
 		return nil
@@ -217,7 +217,7 @@ func (r *Runtime) Remove(ctx context.Context, handle shipohoy.Handle) error {
 		log.Warn("podman remove failed", "err", err)
 		return err
 	}
-	defer func() { _ = res.Body.Close() }()
+	defer res.Body.Close()
 	if res.StatusCode == 404 {
 		log.Info("podman remove skipped", "reason", "not found")
 		return nil
@@ -299,7 +299,7 @@ func (r *Runtime) WaitForPort(ctx context.Context, _ shipohoy.Handle, spec shipo
 	for {
 		conn, err := dialer.DialContext(ctx, "tcp", target)
 		if err == nil {
-			_ = conn.Close()
+			conn.Close()
 			log.Debug("podman wait for port ok")
 			return nil
 		}
@@ -347,7 +347,7 @@ func (r *Runtime) WaitForLog(ctx context.Context, handle shipohoy.Handle, spec s
 		log.Warn("podman wait for log failed", "err", err)
 		return err
 	}
-	defer func() { _ = res.Body.Close() }()
+	defer res.Body.Close()
 	if res.StatusCode >= 300 {
 		log.Warn("podman wait for log failed", "status", res.StatusCode)
 		return readAPIError(res)
@@ -378,7 +378,7 @@ func (r *Runtime) TailLogs(ctx context.Context, handle shipohoy.Handle, limit in
 	if err != nil {
 		return nil, nil, err
 	}
-	defer func() { _ = res.Body.Close() }()
+	defer res.Body.Close()
 	if res.StatusCode >= 300 {
 		return nil, nil, readAPIError(res)
 	}
@@ -390,7 +390,7 @@ func (r *Runtime) TailLogs(ctx context.Context, handle shipohoy.Handle, limit in
 	var stderrBuf bytes.Buffer
 	if err := copyDockerStream(bytes.NewReader(data), &stdoutBuf, &stderrBuf); err != nil {
 		stdoutBuf.Reset()
-		_, _ = stdoutBuf.Write(data)
+		stdoutBuf.Write(data)
 	}
 	stdout := tailLines(stdoutBuf.String(), limit)
 	stderr := tailLines(stderrBuf.String(), limit)
@@ -423,7 +423,7 @@ func (r *Runtime) Janitor(ctx context.Context, spec shipohoy.JanitorSpec) (int, 
 		log.Warn("podman janitor failed", "err", err)
 		return 0, err
 	}
-	defer func() { _ = res.Body.Close() }()
+	defer res.Body.Close()
 	if res.StatusCode >= 300 {
 		log.Warn("podman janitor failed", "status", res.StatusCode)
 		return 0, readAPIError(res)
@@ -447,7 +447,7 @@ func (r *Runtime) Janitor(ctx context.Context, spec shipohoy.JanitorSpec) (int, 
 			autoRemove = inspect.HostConfig.AutoRemove
 		}
 		h := &handle{name: containerName(item), id: item.ID}
-		_ = r.Stop(ctx, h)
+		r.Stop(ctx, h)
 		if autoRemove {
 			removed++
 			continue
@@ -467,7 +467,7 @@ func (r *Runtime) inspectContainer(ctx context.Context, name string) (inspectCon
 	if err != nil {
 		return inspectContainer{}, false, err
 	}
-	defer func() { _ = res.Body.Close() }()
+	defer res.Body.Close()
 	if res.StatusCode == 404 {
 		return inspectContainer{}, false, nil
 	}
@@ -534,7 +534,7 @@ func (r *Runtime) createContainer(ctx context.Context, spec shipohoy.ContainerSp
 	if err != nil {
 		return createResponse{}, err
 	}
-	defer func() { _ = res.Body.Close() }()
+	defer res.Body.Close()
 	if res.StatusCode >= 300 {
 		return createResponse{}, readAPIError(res)
 	}
@@ -553,7 +553,7 @@ func (r *Runtime) startContainer(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
-	defer func() { _ = res.Body.Close() }()
+	defer res.Body.Close()
 	if res.StatusCode == 304 {
 		return nil
 	}
@@ -584,7 +584,7 @@ func (r *Runtime) createExec(ctx context.Context, id string, spec shipohoy.ExecS
 	if err != nil {
 		return "", err
 	}
-	defer func() { _ = res.Body.Close() }()
+	defer res.Body.Close()
 	if res.StatusCode >= 300 {
 		return "", readAPIError(res)
 	}
@@ -607,7 +607,7 @@ func (r *Runtime) startExec(ctx context.Context, id string, stdout, stderr io.Wr
 	if err != nil {
 		return err
 	}
-	defer func() { _ = res.Body.Close() }()
+	defer res.Body.Close()
 	if res.StatusCode >= 300 {
 		return readAPIError(res)
 	}
@@ -619,7 +619,7 @@ func (r *Runtime) inspectExec(ctx context.Context, id string) (int, error) {
 	if err != nil {
 		return -1, err
 	}
-	defer func() { _ = res.Body.Close() }()
+	defer res.Body.Close()
 	if res.StatusCode >= 300 {
 		return -1, readAPIError(res)
 	}

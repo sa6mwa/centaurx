@@ -189,7 +189,7 @@ func (r *runnerRepoResolver) runCommand(ctx context.Context, log pslog.Logger, r
 		}
 		return err
 	}
-	defer func() { _ = handle.Close() }()
+	defer handle.Close()
 	if log != nil {
 		log.Trace("repo command start", "workdir", req.WorkingDir, "command", req.Command)
 	}

@@ -66,7 +66,7 @@ func newUsersListCmd(cfgPath *string) *cobra.Command {
 			users := store.LoadUsers()
 			out := cmd.OutOrStdout()
 			for _, user := range users {
-				_, _ = fmt.Fprintln(out, user.Username)
+				fmt.Fprintln(out, user.Username)
 			}
 			return nil
 		},
@@ -121,14 +121,14 @@ func newUsersAddCmd(cfgPath *string) *cobra.Command {
 			}
 			pubKey, err := keyStore.GenerateKey(username, sshKeyType, sshKeyBits)
 			if err != nil {
-				_ = store.DeleteUser(username)
+				store.DeleteUser(username)
 				return err
 			}
 			skelDir := userhome.SkelDir(cfg.StateDir)
 			data := userhome.DefaultTemplateData(cfg)
 			if _, err := userhome.EnsureHome(cfg.StateDir, username, skelDir, data); err != nil {
-				_ = store.DeleteUser(username)
-				_ = keyStore.RemoveKey(username)
+				store.DeleteUser(username)
+				keyStore.RemoveKey(username)
 				return err
 			}
 			printUserEnrollment(cmd.OutOrStdout(), username, password, generated, secret, url, pubKey)
@@ -167,7 +167,7 @@ func newUsersDeleteCmd(cfgPath *string) *cobra.Command {
 			if err := keyStore.RemoveKey(args[0]); err != nil {
 				return err
 			}
-			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "deleted user: %s\n", args[0])
+			fmt.Fprintf(cmd.OutOrStdout(), "deleted user: %s\n", args[0])
 			return nil
 		},
 	}
@@ -330,7 +330,7 @@ func newUsersAddLoginPubKey(cfgPath *string) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "login pubkey added (id %d)\n", id)
+			fmt.Fprintf(cmd.OutOrStdout(), "login pubkey added (id %d)\n", id)
 			return nil
 		},
 	}
@@ -361,11 +361,11 @@ func newUsersListLoginPubKeys(cfgPath *string) *cobra.Command {
 			}
 			out := cmd.OutOrStdout()
 			if len(keys) == 0 {
-				_, _ = fmt.Fprintln(out, "no login pubkeys")
+				fmt.Fprintln(out, "no login pubkeys")
 				return nil
 			}
 			for idx, key := range keys {
-				_, _ = fmt.Fprintf(out, "%d) %s\n", idx+1, strings.TrimSpace(key))
+				fmt.Fprintf(out, "%d) %s\n", idx+1, strings.TrimSpace(key))
 			}
 			return nil
 		},
@@ -398,7 +398,7 @@ func newUsersRemoveLoginPubKey(cfgPath *string) *cobra.Command {
 			if err := store.RemoveLoginPubKey(schema.UserID(username), id); err != nil {
 				return err
 			}
-			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "login pubkey removed (id %d)\n", id)
+			fmt.Fprintf(cmd.OutOrStdout(), "login pubkey removed (id %d)\n", id)
 			return nil
 		},
 	}
@@ -471,20 +471,20 @@ func generateTOTP(username string) (string, string, error) {
 }
 
 func printUserEnrollment(w io.Writer, username, password string, showPassword bool, secret, url string, sshPublicKey string) {
-	_, _ = fmt.Fprintf(w, "username: %s\n", username)
+	fmt.Fprintf(w, "username: %s\n", username)
 	if showPassword && password != "" {
-		_, _ = fmt.Fprintf(w, "password: %s\n", password)
+		fmt.Fprintf(w, "password: %s\n", password)
 	}
 	if secret != "" {
-		_, _ = fmt.Fprintf(w, "totp_secret: %s\n", secret)
+		fmt.Fprintf(w, "totp_secret: %s\n", secret)
 	}
 	if url != "" {
-		_, _ = fmt.Fprintf(w, "otpauth_url: %s\n", url)
-		_, _ = fmt.Fprintln(w, "totp_qr:")
+		fmt.Fprintf(w, "otpauth_url: %s\n", url)
+		fmt.Fprintln(w, "totp_qr:")
 		qrterminal.GenerateHalfBlock(url, qrterminal.L, w)
 	}
 	if sshPublicKey != "" {
-		_, _ = fmt.Fprintf(w, "ssh_public_key: %s\n", strings.TrimSpace(sshPublicKey))
+		fmt.Fprintf(w, "ssh_public_key: %s\n", strings.TrimSpace(sshPublicKey))
 	}
 }
 

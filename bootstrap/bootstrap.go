@@ -576,13 +576,13 @@ func copyEmbeddedSkel(destDir string) error {
 		if err != nil {
 			return err
 		}
-		defer func() { _ = src.Close() }()
+		defer src.Close()
 		dst, err := os.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
 		if err != nil {
 			return err
 		}
 		if _, err := io.Copy(dst, src); err != nil {
-			_ = dst.Close()
+			dst.Close()
 			return err
 		}
 		return dst.Close()

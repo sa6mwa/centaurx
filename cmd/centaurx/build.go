@@ -362,7 +362,7 @@ func verifyBuiltImagesContainerd(ctx context.Context, cfg appconfig.Config, shar
 	if err != nil {
 		return err
 	}
-	defer func() { _ = runtime.Close() }()
+	defer runtime.Close()
 	for _, image := range images {
 		ok, err := runtime.ImageExists(ctx, image)
 		if err != nil {
@@ -461,7 +461,7 @@ func importBuildOutputContainerd(ctx context.Context, cfg appconfig.Config, shar
 	if err != nil {
 		return err
 	}
-	defer func() { _ = runtime.Close() }()
+	defer runtime.Close()
 	logger.Info("build.import.start", "path", outputPath, "namespace", namespace)
 	if err := runtime.Import(ctx, outputPath, tags); err != nil {
 		return err
@@ -560,7 +560,7 @@ func prepareServerContext(binPath string) (string, func(), error) {
 	if err != nil {
 		return "", nil, err
 	}
-	cleanup := func() { _ = os.RemoveAll(dir) }
+	cleanup := func() { os.RemoveAll(dir) }
 	binDir := filepath.Join(dir, "bin")
 	if err := os.MkdirAll(binDir, 0o755); err != nil {
 		cleanup()
@@ -578,7 +578,7 @@ func prepareRunnerContext(binPath string, installScript []byte) (string, func(),
 	if err != nil {
 		return "", nil, err
 	}
-	cleanup := func() { _ = os.RemoveAll(dir) }
+	cleanup := func() { os.RemoveAll(dir) }
 	binDir := filepath.Join(dir, "bin")
 	filesDir := filepath.Join(dir, "files")
 	if err := os.MkdirAll(binDir, 0o755); err != nil {
@@ -606,7 +606,7 @@ func copyFile(src, dst string, mode os.FileMode) error {
 	if err != nil {
 		return err
 	}
-	defer func() { _ = in.Close() }()
+	defer in.Close()
 	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 		return err
 	}
@@ -615,7 +615,7 @@ func copyFile(src, dst string, mode os.FileMode) error {
 		return err
 	}
 	if _, err := io.Copy(out, in); err != nil {
-		_ = out.Close()
+		out.Close()
 		return err
 	}
 	return out.Close()
@@ -626,7 +626,7 @@ func ensureStaticBinary(path string) error {
 	if err != nil {
 		return err
 	}
-	defer func() { _ = file.Close() }()
+	defer file.Close()
 	ef, err := elf.NewFile(file)
 	if err != nil {
 		return fmt.Errorf("centaurx binary is not a valid ELF file: %w", err)

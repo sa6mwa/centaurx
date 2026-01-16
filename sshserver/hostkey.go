@@ -43,7 +43,7 @@ func EnsureHostKey(path string) (ssh.Signer, error) {
 		return nil, fmt.Errorf("write host key: %w", err)
 	}
 	if err := pem.Encode(file, block); err != nil {
-		_ = file.Close()
+		file.Close()
 		return nil, fmt.Errorf("encode host key: %w", err)
 	}
 	if err := file.Close(); err != nil {

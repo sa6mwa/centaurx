@@ -219,7 +219,7 @@ func (h *Handler) handleNew(ctx context.Context, userID schema.UserID, tabID sch
 		lines = append(lines, fmt.Sprintf("repo opened: %s", resp.Tab.Repo.Name))
 	}
 	lines = append(lines, fmt.Sprintf("tab opened: %s", resp.Tab.Name))
-	_, _ = h.service.AppendOutput(ctx, schema.AppendOutputRequest{
+	h.service.AppendOutput(ctx, schema.AppendOutputRequest{
 		UserID: userID,
 		TabID:  resp.Tab.ID,
 		Lines:  lines,
@@ -255,13 +255,13 @@ func (h *Handler) handleListRepos(ctx context.Context, userID schema.UserID, tab
 		}
 	}
 	if tabID == "" {
-		_, _ = h.service.AppendSystemOutput(ctx, schema.AppendSystemOutputRequest{
+		h.service.AppendSystemOutput(ctx, schema.AppendSystemOutputRequest{
 			UserID: userID,
 			Lines:  lines,
 		})
 		return nil
 	}
-	_, _ = h.service.AppendOutput(ctx, schema.AppendOutputRequest{
+	h.service.AppendOutput(ctx, schema.AppendOutputRequest{
 		UserID: userID,
 		TabID:  tabID,
 		Lines:  lines,
@@ -299,13 +299,13 @@ func (h *Handler) handleRemove(ctx context.Context, userID schema.UserID, tabID 
 	}
 	if targetName != "" {
 		if listResp.ActiveTab != "" {
-			_, _ = h.service.AppendOutput(ctx, schema.AppendOutputRequest{
+			h.service.AppendOutput(ctx, schema.AppendOutputRequest{
 				UserID: userID,
 				TabID:  listResp.ActiveTab,
 				Lines:  []string{fmt.Sprintf("tab closed: %s", targetName)},
 			})
 		} else {
-			_, _ = h.service.AppendSystemOutput(ctx, schema.AppendSystemOutputRequest{
+			h.service.AppendSystemOutput(ctx, schema.AppendSystemOutputRequest{
 				UserID: userID,
 				Lines:  []string{fmt.Sprintf("tab closed: %s", targetName)},
 			})
@@ -347,13 +347,13 @@ func (h *Handler) closeTab(ctx context.Context, userID schema.UserID, tabID sche
 	}
 	if targetName != "" {
 		if listResp.ActiveTab != "" {
-			_, _ = h.service.AppendOutput(ctx, schema.AppendOutputRequest{
+			h.service.AppendOutput(ctx, schema.AppendOutputRequest{
 				UserID: userID,
 				TabID:  listResp.ActiveTab,
 				Lines:  []string{fmt.Sprintf("tab closed: %s", targetName)},
 			})
 		} else {
-			_, _ = h.service.AppendSystemOutput(ctx, schema.AppendSystemOutputRequest{
+			h.service.AppendSystemOutput(ctx, schema.AppendSystemOutputRequest{
 				UserID: userID,
 				Lines:  []string{fmt.Sprintf("tab closed: %s", targetName)},
 			})
@@ -391,7 +391,7 @@ func (h *Handler) handleModel(ctx context.Context, userID schema.UserID, tabID s
 		log.Warn("command model failed", "err", err)
 		return err
 	}
-	_, _ = h.service.AppendOutput(ctx, schema.AppendOutputRequest{
+	h.service.AppendOutput(ctx, schema.AppendOutputRequest{
 		UserID: userID,
 		TabID:  tabID,
 		Lines:  []string{fmt.Sprintf("model set to: %s", schema.FormatModelWithReasoning(resp.Tab.Model, resp.Tab.ModelReasoningEffort))},
@@ -437,14 +437,14 @@ func (h *Handler) handleHelp(ctx context.Context, userID schema.UserID, tabID sc
 	log := logx.WithUserTab(ctx, userID, tabID)
 	lines := helpLines(h.cfg.AllowedModels)
 	if tabID == "" {
-		_, _ = h.service.AppendSystemOutput(ctx, schema.AppendSystemOutputRequest{
+		h.service.AppendSystemOutput(ctx, schema.AppendSystemOutputRequest{
 			UserID: userID,
 			Lines:  lines,
 		})
 		log.Info("command help completed")
 		return nil
 	}
-	_, _ = h.service.AppendOutput(ctx, schema.AppendOutputRequest{
+	h.service.AppendOutput(ctx, schema.AppendOutputRequest{
 		UserID: userID,
 		TabID:  tabID,
 		Lines:  lines,
@@ -498,11 +498,11 @@ func (h *Handler) handleListLoginPubKeys(ctx context.Context, userID schema.User
 		}
 	}
 	if tabID == "" {
-		_, _ = h.service.AppendSystemOutput(ctx, schema.AppendSystemOutputRequest{UserID: userID, Lines: lines})
+		h.service.AppendSystemOutput(ctx, schema.AppendSystemOutputRequest{UserID: userID, Lines: lines})
 		log.Info("command listloginpubkeys completed", "count", len(keys))
 		return nil
 	}
-	_, _ = h.service.AppendOutput(ctx, schema.AppendOutputRequest{UserID: userID, TabID: tabID, Lines: lines})
+	h.service.AppendOutput(ctx, schema.AppendOutputRequest{UserID: userID, TabID: tabID, Lines: lines})
 	log.Info("command listloginpubkeys completed", "count", len(keys))
 	return nil
 }
@@ -551,11 +551,11 @@ func (h *Handler) handlePubKey(ctx context.Context, userID schema.UserID, tabID 
 		strings.TrimSpace(key),
 	}
 	if tabID == "" {
-		_, _ = h.service.AppendSystemOutput(ctx, schema.AppendSystemOutputRequest{UserID: userID, Lines: lines})
+		h.service.AppendSystemOutput(ctx, schema.AppendSystemOutputRequest{UserID: userID, Lines: lines})
 		log.Info("command pubkey completed")
 		return nil
 	}
-	_, _ = h.service.AppendOutput(ctx, schema.AppendOutputRequest{UserID: userID, TabID: tabID, Lines: lines})
+	h.service.AppendOutput(ctx, schema.AppendOutputRequest{UserID: userID, TabID: tabID, Lines: lines})
 	log.Info("command pubkey completed")
 	return nil
 }
@@ -582,11 +582,11 @@ func (h *Handler) handleRotateSSHKey(ctx context.Context, userID schema.UserID, 
 	}
 	lines := []string{"ssh key rotated", "git public key:", strings.TrimSpace(pubKey)}
 	if tabID == "" {
-		_, _ = h.service.AppendSystemOutput(ctx, schema.AppendSystemOutputRequest{UserID: userID, Lines: lines})
+		h.service.AppendSystemOutput(ctx, schema.AppendSystemOutputRequest{UserID: userID, Lines: lines})
 		log.Info("command rotatesshkey completed")
 		return nil
 	}
-	_, _ = h.service.AppendOutput(ctx, schema.AppendOutputRequest{UserID: userID, TabID: tabID, Lines: lines})
+	h.service.AppendOutput(ctx, schema.AppendOutputRequest{UserID: userID, TabID: tabID, Lines: lines})
 	log.Info("command rotatesshkey completed")
 	return nil
 }
@@ -670,7 +670,7 @@ func (h *Handler) handleStatus(ctx context.Context, userID schema.UserID, tabID 
 		)
 	}
 
-	_, _ = h.service.AppendOutput(ctx, schema.AppendOutputRequest{
+	h.service.AppendOutput(ctx, schema.AppendOutputRequest{
 		UserID: userID,
 		TabID:  tabID,
 		Lines:  lines,
@@ -690,14 +690,14 @@ func (h *Handler) handleVersion(ctx context.Context, userID schema.UserID, tabID
 		"",
 	}
 	if tabID == "" {
-		_, _ = h.service.AppendSystemOutput(ctx, schema.AppendSystemOutputRequest{
+		h.service.AppendSystemOutput(ctx, schema.AppendSystemOutputRequest{
 			UserID: userID,
 			Lines:  lines,
 		})
 		log.Info("command version completed")
 		return nil
 	}
-	_, _ = h.service.AppendOutput(ctx, schema.AppendOutputRequest{
+	h.service.AppendOutput(ctx, schema.AppendOutputRequest{
 		UserID: userID,
 		TabID:  tabID,
 		Lines:  lines,
@@ -807,7 +807,7 @@ func (h *Handler) streamCommandOutput(ctx context.Context, userID schema.UserID,
 		if cancel != nil {
 			cancel()
 		}
-		_ = handle.Close()
+		handle.Close()
 	}()
 	stream := handle.Outputs()
 	for {
@@ -932,7 +932,7 @@ func (h *Handler) handleGit(ctx context.Context, userID schema.UserID, tabID sch
 	if strings.TrimSpace(output) != "" {
 		lines = append(lines, strings.Split(strings.TrimRight(output, "\n"), "\n")...)
 	}
-	_, _ = h.service.AppendOutput(ctx, schema.AppendOutputRequest{
+	h.service.AppendOutput(ctx, schema.AppendOutputRequest{
 		UserID: userID,
 		TabID:  tabID,
 		Lines:  lines,
@@ -1033,8 +1033,8 @@ func (h *Handler) generateCommitMessage(ctx context.Context, userID schema.UserI
 			return "", fmt.Errorf("codex error")
 		}
 	}
-	_, _ = handle.Wait(ctx)
-	_ = handle.Close()
+	handle.Wait(ctx)
+	handle.Close()
 
 	message = strings.TrimSpace(message)
 	if message == "" {
@@ -1096,7 +1096,7 @@ func (h *Handler) runCommandAndCapture(ctx context.Context, runner core.Runner, 
 		log.Warn("command capture failed", "err", err)
 		return "", err
 	}
-	defer func() { _ = handle.Close() }()
+	defer handle.Close()
 	stream := handle.Outputs()
 	lines := make([]string, 0, 16)
 	for {
@@ -1224,10 +1224,10 @@ func (h *Handler) appendLine(ctx context.Context, userID schema.UserID, tabID sc
 		return
 	}
 	if tabID == "" {
-		_, _ = h.service.AppendSystemOutput(ctx, schema.AppendSystemOutputRequest{UserID: userID, Lines: []string{line}})
+		h.service.AppendSystemOutput(ctx, schema.AppendSystemOutputRequest{UserID: userID, Lines: []string{line}})
 		return
 	}
-	_, _ = h.service.AppendOutput(ctx, schema.AppendOutputRequest{UserID: userID, TabID: tabID, Lines: []string{line}})
+	h.service.AppendOutput(ctx, schema.AppendOutputRequest{UserID: userID, TabID: tabID, Lines: []string{line}})
 }
 
 func formatCommandFinishedLine(duration time.Duration, exitCode int) string {
@@ -1290,7 +1290,7 @@ func formatUsageWindow(window *core.UsageWindow, err error, now time.Time) strin
 	percent := percentRemaining(window.UsedPercent)
 	bar := formatUsageBar(percent, usageBarWidth)
 	reset := formatUsageReset(window.ResetAt, now)
-	return fmt.Sprintf("%s %d%% / %s", bar, percent, reset)
+	return fmt.Sprintf("%s %d%% %s", bar, percent, reset)
 }
 
 func formatUsageBar(percent int, width int) string {
@@ -1343,7 +1343,7 @@ func formatStatusDuration(d time.Duration) string {
 		if minutes > 0 {
 			parts = append(parts, fmt.Sprintf("%dm", minutes))
 		}
-		return strings.Join(parts, " ")
+		return strings.Join(parts, "")
 	}
 	if hours > 0 {
 		if minutes > 0 {

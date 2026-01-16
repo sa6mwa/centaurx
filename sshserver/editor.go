@@ -87,7 +87,7 @@ func readKeys(r io.Reader, out chan<- key) {
 				out <- key{kind: keyRune, r: rune(b)}
 				continue
 			}
-			_ = br.UnreadByte()
+			br.UnreadByte()
 			rn, _, err := br.ReadRune()
 			if err != nil {
 				return

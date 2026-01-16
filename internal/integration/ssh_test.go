@@ -51,7 +51,7 @@ func TestSSHSession(t *testing.T) {
 		AuthStore:   ts.authStore,
 	}
 	go func() {
-		_ = server.ListenAndServe(ctx)
+		server.ListenAndServe(ctx)
 	}()
 
 	client, err := ssh.Dial("tcp", ln.Addr().String(), &ssh.ClientConfig{
@@ -95,7 +95,7 @@ func TestSSHSession(t *testing.T) {
 
 	output := &lockedBuffer{}
 	go func() {
-		_, _ = io.Copy(output, stdout)
+		io.Copy(output, stdout)
 	}()
 
 	if _, err := fmt.Fprint(stdin, "/new demo\r"); err != nil {
@@ -149,7 +149,7 @@ func TestSSHQuitKeepsRunAlive(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitForSessionClose(t, session)
-	_ = client.Close()
+	client.Close()
 
 	time.Sleep(200 * time.Millisecond)
 	if err := runner.RunContextErr(); err != nil {
@@ -160,8 +160,8 @@ func TestSSHQuitKeepsRunAlive(t *testing.T) {
 	client = dialSSH(t, addr, ts, signer)
 	_, output, session = startSSHSession(t, client)
 	expectOutput(t, output, "blocking response: hello", 5*time.Second)
-	_ = session.Close()
-	_ = client.Close()
+	session.Close()
+	client.Close()
 }
 
 func TestSSHQuitKeepsCommandAlive(t *testing.T) {
@@ -191,7 +191,7 @@ func TestSSHQuitKeepsCommandAlive(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitForSessionClose(t, session)
-	_ = client.Close()
+	client.Close()
 
 	time.Sleep(200 * time.Millisecond)
 	if err := runner.CommandContextErr(); err != nil {
@@ -202,8 +202,8 @@ func TestSSHQuitKeepsCommandAlive(t *testing.T) {
 	client = dialSSH(t, addr, ts, signer)
 	_, output, session = startSSHSession(t, client)
 	expectOutput(t, output, "blocking command: echo hello", 5*time.Second)
-	_ = session.Close()
-	_ = client.Close()
+	session.Close()
+	client.Close()
 }
 
 func expectOutput(t *testing.T, buffer *lockedBuffer, substr string, timeout time.Duration) {
@@ -264,11 +264,11 @@ func startSSHTestServer(t *testing.T, ts *testServer) (string, func()) {
 		AuthStore:   ts.authStore,
 	}
 	go func() {
-		_ = server.ListenAndServe(ctx)
+		server.ListenAndServe(ctx)
 	}()
 	return ln.Addr().String(), func() {
 		cancel()
-		_ = ln.Close()
+		ln.Close()
 	}
 }
 
@@ -317,7 +317,7 @@ func startSSHSession(t *testing.T, client *ssh.Client) (io.WriteCloser, *lockedB
 	}
 	output := &lockedBuffer{}
 	go func() {
-		_, _ = io.Copy(output, stdout)
+		io.Copy(output, stdout)
 	}()
 	return stdin, output, session
 }

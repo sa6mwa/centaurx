@@ -60,7 +60,7 @@ func TestSSHAuthRequiresPubKeyAndTotp(t *testing.T) {
 	if err != nil {
 		t.Fatalf("expected auth success with pubkey+totp: %v", err)
 	}
-	_ = client.Close()
+	client.Close()
 
 	if len(prompts) != 1 || prompts[0] != "Verification code: " {
 		t.Fatalf("unexpected prompt: %#v", prompts)
@@ -132,7 +132,7 @@ func TestSSHAuthAllowsAnyUserPubKey(t *testing.T) {
 	if err != nil {
 		t.Fatalf("expected auth success with secondary pubkey: %v", err)
 	}
-	_ = client.Close()
+	client.Close()
 }
 
 func TestSSHAuthRejectsUnknownUser(t *testing.T) {
@@ -210,12 +210,12 @@ func startSSHServer(t *testing.T, ts *testServer) (string, func()) {
 		AuthStore:   ts.authStore,
 	}
 	go func() {
-		_ = server.ListenAndServe(ctx)
+		server.ListenAndServe(ctx)
 	}()
 
 	stop := func() {
 		cancel()
-		_ = ln.Close()
+		ln.Close()
 	}
 	return ln.Addr().String(), stop
 }

@@ -74,7 +74,7 @@ func (b *Builder) build(ctx context.Context, spec shipohoy.BuildSpec, events cha
 	}
 	defer func() {
 		if tempDir != "" {
-			_ = os.RemoveAll(tempDir)
+			os.RemoveAll(tempDir)
 		}
 	}()
 
@@ -91,7 +91,7 @@ func (b *Builder) build(ctx context.Context, spec shipohoy.BuildSpec, events cha
 		log.Warn("buildkit build failed", "err", err)
 		return shipohoy.BuildResult{}, err
 	}
-	defer func() { _ = bkclient.Close() }()
+	defer bkclient.Close()
 
 	dockerfileDir := filepath.Dir(dockerfilePath)
 	attrs := map[string]string{

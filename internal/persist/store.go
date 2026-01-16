@@ -116,30 +116,30 @@ func (s *Store) Save(userID schema.UserID, snapshot UserSnapshot) error {
 		return err
 	}
 	if _, err := tmp.Write(data); err != nil {
-		_ = tmp.Close()
-		_ = os.Remove(tmp.Name())
+		tmp.Close()
+		os.Remove(tmp.Name())
 		if s.log != nil {
 			s.log.Warn("state save failed", "user", userID, "err", err)
 		}
 		return err
 	}
 	if err := tmp.Sync(); err != nil {
-		_ = tmp.Close()
-		_ = os.Remove(tmp.Name())
+		tmp.Close()
+		os.Remove(tmp.Name())
 		if s.log != nil {
 			s.log.Warn("state save failed", "user", userID, "err", err)
 		}
 		return err
 	}
 	if err := tmp.Close(); err != nil {
-		_ = os.Remove(tmp.Name())
+		os.Remove(tmp.Name())
 		if s.log != nil {
 			s.log.Warn("state save failed", "user", userID, "err", err)
 		}
 		return err
 	}
 	if err := os.Chmod(tmp.Name(), 0o600); err != nil {
-		_ = os.Remove(tmp.Name())
+		os.Remove(tmp.Name())
 		if s.log != nil {
 			s.log.Warn("state save failed", "user", userID, "err", err)
 		}

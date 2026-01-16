@@ -279,7 +279,7 @@ func (s *compositeServer) Wait() error {
 	case err := <-errCh:
 		if err != nil {
 			pslog.Ctx(ctx).Error("server stopped", "err", err)
-			_ = s.Stop(context.Background())
+			s.Stop(context.Background())
 			return err
 		}
 		return nil

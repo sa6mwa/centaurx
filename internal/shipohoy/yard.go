@@ -113,7 +113,7 @@ func (y *Yard) DischargeAll(ctx context.Context) {
 	y.mu.Unlock()
 	log.Info("yard discharge all start", "count", len(containers))
 	for _, c := range containers {
-		_ = y.Discharge(ctx, c)
+		y.Discharge(ctx, c)
 	}
 	log.Info("yard discharge all ok", "count", len(containers))
 }

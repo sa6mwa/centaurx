@@ -41,7 +41,7 @@ func TestManagerEnsureAgent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list keys: %v", err)
 	}
-	_ = conn.Close()
+	conn.Close()
 	if len(keys) != 1 {
 		t.Fatalf("expected 1 key, got %d", len(keys))
 	}
@@ -69,7 +69,7 @@ func TestAgentSessionBindExtension(t *testing.T) {
 	if err != nil {
 		t.Fatalf("new manager: %v", err)
 	}
-	t.Cleanup(func() { _ = manager.Close() })
+	t.Cleanup(func() { manager.Close() })
 
 	socket, err := manager.EnsureAgent("alice")
 	if err != nil {

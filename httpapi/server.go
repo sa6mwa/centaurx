@@ -260,13 +260,13 @@ func (s *Server) handleChangePassword(w http.ResponseWriter, r *http.Request, us
 	ctx := sessionContext(r.Context())
 	tabID := s.resolveTabID(ctx, userID, "")
 	if tabID != "" {
-		_, _ = s.service.AppendOutput(ctx, schema.AppendOutputRequest{
+		s.service.AppendOutput(ctx, schema.AppendOutputRequest{
 			UserID: userID,
 			TabID:  tabID,
 			Lines:  []string{"password updated"},
 		})
 	} else {
-		_, _ = s.service.AppendSystemOutput(ctx, schema.AppendSystemOutputRequest{
+		s.service.AppendSystemOutput(ctx, schema.AppendSystemOutputRequest{
 			UserID: userID,
 			Lines:  []string{"password updated"},
 		})
@@ -308,13 +308,13 @@ func (s *Server) handleCodexAuth(w http.ResponseWriter, r *http.Request, userID 
 	ctx := sessionContext(r.Context())
 	tabID := s.resolveTabID(ctx, userID, "")
 	if tabID != "" {
-		_, _ = s.service.AppendOutput(ctx, schema.AppendOutputRequest{
+		s.service.AppendOutput(ctx, schema.AppendOutputRequest{
 			UserID: userID,
 			TabID:  tabID,
 			Lines:  []string{"codex auth updated"},
 		})
 	} else {
-		_, _ = s.service.AppendSystemOutput(ctx, schema.AppendSystemOutputRequest{
+		s.service.AppendSystemOutput(ctx, schema.AppendSystemOutputRequest{
 			UserID: userID,
 			Lines:  []string{"codex auth updated"},
 		})
@@ -418,7 +418,7 @@ func (s *Server) handlePrompt(w http.ResponseWriter, r *http.Request, userID sch
 	ctx := sessionContext(r.Context())
 	tabID := s.resolveTabID(ctx, userID, schema.TabID(payload.TabID))
 	if tabID != "" && strings.TrimSpace(payload.Input) != "" {
-		_, _ = s.service.AppendHistory(ctx, schema.AppendHistoryRequest{
+		s.service.AppendHistory(ctx, schema.AppendHistoryRequest{
 			UserID: userID,
 			TabID:  tabID,
 			Entry:  payload.Input,
@@ -613,7 +613,7 @@ func (s *Server) handleStream(w http.ResponseWriter, r *http.Request, userID sch
 	snapshot := s.buildSnapshot(ctx, userID)
 	snapshotTabs := len(snapshot.Tabs)
 	snapshotBuffers := len(snapshot.Buffers)
-	_ = writeSSEvent(w, StreamEvent{
+	writeSSEvent(w, StreamEvent{
 		Type:      "snapshot",
 		Snapshot:  &snapshot,
 		Timestamp: time.Now(),
@@ -625,7 +625,7 @@ func (s *Server) handleStream(w http.ResponseWriter, r *http.Request, userID sch
 		replay := s.hub.Replay(userID, lastID)
 		replayCount = len(replay)
 		for _, event := range replay {
-			_ = writeSSEvent(w, event)
+			writeSSEvent(w, event)
 		}
 		flusher.Flush()
 	}
@@ -641,7 +641,7 @@ func (s *Server) handleStream(w http.ResponseWriter, r *http.Request, userID sch
 			log.Info("http stream closed")
 			return
 		case event := <-ch:
-			_ = writeSSEvent(w, event)
+			writeSSEvent(w, event)
 			flusher.Flush()
 		}
 	}
@@ -778,7 +778,7 @@ func writeJSON(w http.ResponseWriter, status int, payload any) {
 	data, _ := json.Marshal(payload)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	_, _ = w.Write(data)
+	w.Write(data)
 }
 
 func writeError(w http.ResponseWriter, status int, err error) {
@@ -791,9 +791,9 @@ func writeSSEvent(w http.ResponseWriter, event StreamEvent) error {
 		return err
 	}
 	if event.Seq > 0 {
-		_, _ = fmt.Fprintf(w, "id: %d\n", event.Seq)
+		fmt.Fprintf(w, "id: %d\n", event.Seq)
 	}
-	_, _ = fmt.Fprintf(w, "data: %s\n\n", strings.TrimSpace(string(data)))
+	fmt.Fprintf(w, "data: %s\n\n", strings.TrimSpace(string(data)))
 	return nil
 }
 

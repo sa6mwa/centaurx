@@ -96,7 +96,7 @@ func TestPodmanRunnerContainer(t *testing.T) {
 		t.Fatalf("runner start failed: %v", err)
 	}
 	t.Cleanup(func() {
-		_ = runnerProvider.CloseTab(context.Background(), core.RunnerCloseRequest{UserID: user, TabID: tab})
+		runnerProvider.CloseTab(context.Background(), core.RunnerCloseRequest{UserID: user, TabID: tab})
 	})
 
 	workingDir := path.Join(resp.Info.RepoRoot, string(user))

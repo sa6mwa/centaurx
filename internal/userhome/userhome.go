@@ -197,7 +197,7 @@ func CopySkel(skelDir, destDir string, data TemplateData) error {
 		if err != nil {
 			return err
 		}
-		defer func() { _ = src.Close() }()
+		defer src.Close()
 		if err := os.MkdirAll(filepath.Dir(target), 0o700); err != nil {
 			return err
 		}
@@ -206,7 +206,7 @@ func CopySkel(skelDir, destDir string, data TemplateData) error {
 			return err
 		}
 		if _, err := io.Copy(dst, src); err != nil {
-			_ = dst.Close()
+			dst.Close()
 			return err
 		}
 		return dst.Close()

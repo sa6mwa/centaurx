@@ -34,13 +34,13 @@ func newCodexMockCmd() *cobra.Command {
 func runCodexMock(args []string, stdin io.Reader, stdout io.Writer, stderr io.Writer) error {
 	cfg, err := parseMockArgs(args)
 	if err != nil {
-		_, _ = fmt.Fprintln(stderr, err.Error())
+		fmt.Fprintln(stderr, err.Error())
 		return err
 	}
 
 	prompt, err := resolveMockPrompt(cfg.prompt, stdin)
 	if err != nil {
-		_, _ = fmt.Fprintln(stderr, err.Error())
+		fmt.Fprintln(stderr, err.Error())
 		return err
 	}
 	cfg.prompt = prompt
@@ -55,7 +55,7 @@ func runCodexMock(args []string, stdin io.Reader, stdout io.Writer, stderr io.Wr
 	}
 
 	writer := bufio.NewWriter(stdout)
-	defer func() { _ = writer.Flush() }()
+	defer writer.Flush()
 
 	sigCh := make(chan os.Signal, 2)
 	signal.Notify(sigCh, syscall.SIGHUP, syscall.SIGTERM)
@@ -66,7 +66,7 @@ func runCodexMock(args []string, stdin io.Reader, stdout io.Writer, stderr io.Wr
 	}()
 
 	if !cfg.jsonOutput {
-		_, _ = fmt.Fprintln(writer, mockAgentMessage(cfg.seed, cfg.prompt))
+		fmt.Fprintln(writer, mockAgentMessage(cfg.seed, cfg.prompt))
 		return nil
 	}
 
@@ -270,10 +270,10 @@ func isTerminalReader(stdin io.Reader) bool {
 
 func hashSeed(prompt, resumeID, model, scenario string) uint64 {
 	hasher := fnv.New64a()
-	_, _ = hasher.Write([]byte(prompt))
-	_, _ = hasher.Write([]byte(resumeID))
-	_, _ = hasher.Write([]byte(model))
-	_, _ = hasher.Write([]byte(scenario))
+	hasher.Write([]byte(prompt))
+	hasher.Write([]byte(resumeID))
+	hasher.Write([]byte(model))
+	hasher.Write([]byte(scenario))
 	return hasher.Sum64()
 }
 

@@ -32,8 +32,8 @@ func TestRuntimeLifecycle(t *testing.T) {
 		t.Fatalf("EnsureRunning: %v", err)
 	}
 	t.Cleanup(func() {
-		_ = rt.Stop(ctx, handle)
-		_ = rt.Remove(ctx, handle)
+		rt.Stop(ctx, handle)
+		rt.Remove(ctx, handle)
 	})
 
 	if err := rt.WaitForLog(ctx, handle, shipohoy.WaitLogSpec{
@@ -100,8 +100,8 @@ func TestRuntimeJanitor(t *testing.T) {
 		t.Fatalf("EnsureRunning: %v", err)
 	}
 	t.Cleanup(func() {
-		_ = rt.Stop(ctx, handle)
-		_ = rt.Remove(ctx, handle)
+		rt.Stop(ctx, handle)
+		rt.Remove(ctx, handle)
 	})
 
 	removed, err := rt.Janitor(ctx, shipohoy.JanitorSpec{

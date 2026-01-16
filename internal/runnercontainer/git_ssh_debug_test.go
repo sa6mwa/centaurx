@@ -113,7 +113,7 @@ func startTestAgent(t *testing.T, priv ed25519.PrivateKey) (string, func()) {
 	}
 	keyring := agent.NewKeyring()
 	if err := keyring.Add(agent.AddedKey{PrivateKey: priv}); err != nil {
-		_ = listener.Close()
+		listener.Close()
 		t.Fatalf("agent add key: %v", err)
 	}
 	done := make(chan struct{})
@@ -125,15 +125,15 @@ func startTestAgent(t *testing.T, priv ed25519.PrivateKey) (string, func()) {
 				return
 			}
 			go func(c net.Conn) {
-				_ = agent.ServeAgent(keyring, c)
-				_ = c.Close()
+				agent.ServeAgent(keyring, c)
+				c.Close()
 			}(conn)
 		}
 	}()
 	stop := func() {
-		_ = listener.Close()
+		listener.Close()
 		<-done
-		_ = os.Remove(socket)
+		os.Remove(socket)
 	}
 	return socket, stop
 }
@@ -187,7 +187,7 @@ func startGitSSHServer(t *testing.T, repoRoot string, hostSigner ssh.Signer, all
 	}()
 	stopFn := func() {
 		close(stop)
-		_ = ln.Close()
+		ln.Close()
 		wg.Wait()
 	}
 	return "tcp://" + addr, stopFn
@@ -202,7 +202,7 @@ func handleGitConn(conn net.Conn, cfg *ssh.ServerConfig, repoRoot string) {
 	go ssh.DiscardRequests(reqs)
 	for ch := range chans {
 		if ch.ChannelType() != "session" {
-			_ = ch.Reject(ssh.UnknownChannelType, "unsupported")
+			ch.Reject(ssh.UnknownChannelType, "unsupported")
 			continue
 		}
 		channel, requests, err := ch.Accept()
@@ -220,17 +220,17 @@ func handleGitSession(channel ssh.Channel, requests <-chan *ssh.Request, repoRoo
 		case "exec":
 			var payload struct{ Command string }
 			if err := ssh.Unmarshal(req.Payload, &payload); err != nil {
-				_ = req.Reply(false, nil)
+				req.Reply(false, nil)
 				continue
 			}
-			_ = req.Reply(true, nil)
+			req.Reply(true, nil)
 			exitCode := runGitUploadPack(channel, repoRoot, payload.Command)
-			_, _ = channel.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{Status: uint32(exitCode)}))
+			channel.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{Status: uint32(exitCode)}))
 			return
 		case "env":
-			_ = req.Reply(true, nil)
+			req.Reply(true, nil)
 		default:
-			_ = req.Reply(false, nil)
+			req.Reply(false, nil)
 		}
 	}
 }
@@ -239,13 +239,13 @@ func runGitUploadPack(channel ssh.Channel, repoRoot, command string) int {
 	cmd := strings.TrimSpace(command)
 	prefix := "git-upload-pack"
 	if !strings.HasPrefix(cmd, prefix) {
-		_, _ = io.WriteString(channel, "unsupported command\n")
+		io.WriteString(channel, "unsupported command\n")
 		return 1
 	}
 	arg := strings.TrimSpace(strings.TrimPrefix(cmd, prefix))
 	arg = strings.Trim(arg, "'\"")
 	if arg == "" {
-		_, _ = io.WriteString(channel, "missing repo\n")
+		io.WriteString(channel, "missing repo\n")
 		return 1
 	}
 	repoPath := filepath.Clean(arg)

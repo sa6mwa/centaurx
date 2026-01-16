@@ -122,7 +122,7 @@ func (s *Server) ListenAndServe(ctx context.Context) error {
 	if err := os.MkdirAll(filepath.Dir(s.cfg.SocketPath), 0o755); err != nil {
 		return err
 	}
-	_ = os.Remove(s.cfg.SocketPath)
+	os.Remove(s.cfg.SocketPath)
 
 	listener, err := net.Listen("unix", s.cfg.SocketPath)
 	if err != nil {
@@ -204,7 +204,7 @@ func (s *Server) Exec(req *runnerpb.ExecRequest, stream runnerpb.Runner_ExecServ
 	}
 	s.register(req.RunId, handleProcess{handle: handle})
 	defer s.unregister(req.RunId)
-	defer func() { _ = handle.Close() }()
+	defer handle.Close()
 
 	if err := stream.Send(&runnerpb.RunnerEvent{
 		RunId: req.RunId,
@@ -255,7 +255,7 @@ func (s *Server) ExecResume(req *runnerpb.ExecResumeRequest, stream runnerpb.Run
 	}
 	s.register(req.RunId, handleProcess{handle: handle})
 	defer s.unregister(req.RunId)
-	defer func() { _ = handle.Close() }()
+	defer handle.Close()
 
 	if err := stream.Send(&runnerpb.RunnerEvent{
 		RunId: req.RunId,
@@ -363,7 +363,7 @@ func (s *Server) RunCommand(req *runnerpb.RunCommandRequest, stream runnerpb.Run
 		}
 		if err := stream.Send(event); err != nil {
 			log.Warn("runner command stream failed", "err", err)
-			_ = cmd.Wait()
+			cmd.Wait()
 			return err
 		}
 	}
@@ -718,7 +718,7 @@ func killProcessTree(root int, sig syscall.Signal) {
 		return
 	}
 	for _, pid := range children {
-		_ = syscall.Kill(pid, sig)
+		syscall.Kill(pid, sig)
 	}
 }
 

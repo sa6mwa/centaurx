@@ -47,7 +47,7 @@ func TestExecStream(t *testing.T) {
 	if event.Item == nil || event.Item.Text != "hello" {
 		t.Fatalf("unexpected item event: %+v", event)
 	}
-	_, _ = stream.Next(context.Background())
+	stream.Next(context.Background())
 
 	if runner.lastReq.Prompt != "hello" {
 		t.Fatalf("expected prompt to be captured")
@@ -140,7 +140,7 @@ func TestRunCommand(t *testing.T) {
 	if output.Text != "hello" {
 		t.Fatalf("unexpected output: %q", output.Text)
 	}
-	_, _ = handle.Wait(context.Background())
+	handle.Wait(context.Background())
 }
 
 func TestRunCommandSignalStopsProcess(t *testing.T) {
@@ -204,7 +204,7 @@ func startTestServer(t *testing.T, runner core.Runner) (*Client, func()) {
 		t.Fatalf("Dial: %v", err)
 	}
 	return client, func() {
-		_ = client.Close()
+		client.Close()
 		cancel()
 		<-errCh
 	}

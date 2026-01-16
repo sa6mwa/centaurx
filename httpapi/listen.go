@@ -29,7 +29,7 @@ func ListenAndServe(ctx context.Context, addr string, handler http.Handler) erro
 	case <-ctx.Done():
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 		defer cancel()
-		_ = server.Shutdown(shutdownCtx)
+		server.Shutdown(shutdownCtx)
 		return nil
 	case err := <-errCh:
 		return err

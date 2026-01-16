@@ -184,7 +184,7 @@ func runCommandLines(ctx context.Context, runner Runner, req RunCommandRequest) 
 		log.Debug("exec start command failed", "command", req.Command, "err", err)
 		return nil, err
 	}
-	defer func() { _ = handle.Close() }()
+	defer handle.Close()
 	stream := handle.Outputs()
 	lines := make([]string, 0, 16)
 	for {

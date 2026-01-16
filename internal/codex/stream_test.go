@@ -19,12 +19,12 @@ func TestCombinedStreamEmitsStderr(t *testing.T) {
 	stream := newCombinedStream(ctx, stdoutR, stderrR)
 
 	go func() {
-		_, _ = fmt.Fprintln(stdoutW, `{"type":"thread.started","thread_id":"thread-1"}`)
-		_ = stdoutW.Close()
+		fmt.Fprintln(stdoutW, `{"type":"thread.started","thread_id":"thread-1"}`)
+		stdoutW.Close()
 	}()
 	go func() {
-		_, _ = fmt.Fprintln(stderrW, "stderr boom")
-		_ = stderrW.Close()
+		fmt.Fprintln(stderrW, "stderr boom")
+		stderrW.Close()
 	}()
 
 	var sawThread bool
@@ -62,12 +62,12 @@ func TestCombinedStreamEmitsInvalidJSON(t *testing.T) {
 	stream := newCombinedStream(ctx, stdoutR, stderrR)
 
 	go func() {
-		_, _ = fmt.Fprintln(stdoutW, "not json")
-		_, _ = fmt.Fprintln(stdoutW, `{"type":"thread.started","thread_id":"thread-2"}`)
-		_ = stdoutW.Close()
+		fmt.Fprintln(stdoutW, "not json")
+		fmt.Fprintln(stdoutW, `{"type":"thread.started","thread_id":"thread-2"}`)
+		stdoutW.Close()
 	}()
 	go func() {
-		_ = stderrW.Close()
+		stderrW.Close()
 	}()
 
 	var sawInvalid bool

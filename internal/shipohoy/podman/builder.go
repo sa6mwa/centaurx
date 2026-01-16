@@ -84,7 +84,7 @@ func (b *Builder) build(ctx context.Context, spec shipohoy.BuildSpec, events cha
 		log.Warn("podman build failed", "err", err)
 		return shipohoy.BuildResult{}, err
 	}
-	defer func() { _ = tarStream.Close() }()
+	defer tarStream.Close()
 
 	query := url.Values{}
 	query.Set("dockerfile", relDockerfile)
@@ -105,7 +105,7 @@ func (b *Builder) build(ctx context.Context, spec shipohoy.BuildSpec, events cha
 		log.Warn("podman build failed", "err", err)
 		return shipohoy.BuildResult{}, err
 	}
-	defer func() { _ = res.Body.Close() }()
+	defer res.Body.Close()
 	if res.StatusCode >= 300 {
 		log.Warn("podman build failed", "status", res.StatusCode)
 		return shipohoy.BuildResult{}, readAPIError(res)
@@ -179,7 +179,7 @@ func buildContextTar(root string) (io.ReadCloser, error) {
 					return err
 				}
 				_, err = io.Copy(tw, file)
-				_ = file.Close()
+				file.Close()
 				if err != nil {
 					return err
 				}
@@ -190,10 +190,10 @@ func buildContextTar(root string) (io.ReadCloser, error) {
 			err = tw.Close()
 		}
 		if err != nil {
-			_ = pw.CloseWithError(err)
+			pw.CloseWithError(err)
 			return
 		}
-		_ = pw.Close()
+		pw.Close()
 	}()
 	return pr, nil
 }
@@ -257,18 +257,18 @@ func exportImage(ctx context.Context, client *client, image, outputPath string) 
 		}
 		if res.StatusCode >= 300 {
 			err = readAPIError(res)
-			_ = res.Body.Close()
+			res.Body.Close()
 			return nil, err
 		}
 		file, err := os.Create(outputPath)
 		if err != nil {
-			_ = res.Body.Close()
+			res.Body.Close()
 			return nil, err
 		}
 		_, err = io.Copy(file, res.Body)
-		_ = res.Body.Close()
+		res.Body.Close()
 		if err != nil {
-			_ = file.Close()
+			file.Close()
 			return nil, err
 		}
 		return file, nil
@@ -280,7 +280,7 @@ func exportImage(ctx context.Context, client *client, image, outputPath string) 
 		file, err = tryExport(nil)
 	}
 	if err == nil {
-		_ = file.Close()
+		file.Close()
 	}
 	if err == nil {
 		pslog.Ctx(ctx).Info("build.export.complete", "path", outputPath, "backend", "podman")

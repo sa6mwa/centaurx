@@ -53,7 +53,7 @@ func TestSSHQueuedPrompt(t *testing.T) {
 		AuthStore:   ts.authStore,
 	}
 	go func() {
-		_ = server.ListenAndServe(ctx)
+		server.ListenAndServe(ctx)
 	}()
 
 	client, err := ssh.Dial("tcp", ln.Addr().String(), &ssh.ClientConfig{
@@ -97,7 +97,7 @@ func TestSSHQueuedPrompt(t *testing.T) {
 
 	output := &lockedBuffer{}
 	go func() {
-		_, _ = io.Copy(output, stdout)
+		io.Copy(output, stdout)
 	}()
 
 	if _, err := fmt.Fprint(stdin, "/new demo\r"); err != nil {

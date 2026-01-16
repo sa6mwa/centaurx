@@ -155,7 +155,7 @@ func TestRunnerGitSSHDebugAgainstGoServer(t *testing.T) {
 		t.Fatalf("runner start failed: %v", err)
 	}
 	t.Cleanup(func() {
-		_ = runnerProvider.CloseTab(context.Background(), core.RunnerCloseRequest{UserID: user, TabID: tab})
+		runnerProvider.CloseTab(context.Background(), core.RunnerCloseRequest{UserID: user, TabID: tab})
 	})
 
 	workingDir := path.Join(resp.Info.RepoRoot, string(user))
@@ -289,7 +289,7 @@ func startRunnerGitSSHServer(t *testing.T, repoRoot string, hostSigner ssh.Signe
 	}()
 	stopFn := func() {
 		close(stop)
-		_ = ln.Close()
+		ln.Close()
 		wg.Wait()
 	}
 	return "tcp://" + addr, stopFn
@@ -304,7 +304,7 @@ func handleRunnerGitConn(conn net.Conn, cfg *ssh.ServerConfig, repoRoot string) 
 	go ssh.DiscardRequests(reqs)
 	for ch := range chans {
 		if ch.ChannelType() != "session" {
-			_ = ch.Reject(ssh.UnknownChannelType, "unsupported")
+			ch.Reject(ssh.UnknownChannelType, "unsupported")
 			continue
 		}
 		channel, requests, err := ch.Accept()
@@ -322,17 +322,17 @@ func handleRunnerGitSession(channel ssh.Channel, requests <-chan *ssh.Request, r
 		case "exec":
 			var payload struct{ Command string }
 			if err := ssh.Unmarshal(req.Payload, &payload); err != nil {
-				_ = req.Reply(false, nil)
+				req.Reply(false, nil)
 				continue
 			}
-			_ = req.Reply(true, nil)
+			req.Reply(true, nil)
 			exitCode := runRunnerGitUploadPack(channel, repoRoot, payload.Command)
-			_, _ = channel.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{Status: uint32(exitCode)}))
+			channel.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{Status: uint32(exitCode)}))
 			return
 		case "env":
-			_ = req.Reply(true, nil)
+			req.Reply(true, nil)
 		default:
-			_ = req.Reply(false, nil)
+			req.Reply(false, nil)
 		}
 	}
 }
@@ -341,13 +341,13 @@ func runRunnerGitUploadPack(channel ssh.Channel, repoRoot, command string) int {
 	cmd := strings.TrimSpace(command)
 	prefix := "git-upload-pack"
 	if !strings.HasPrefix(cmd, prefix) {
-		_, _ = io.WriteString(channel, "unsupported command\n")
+		io.WriteString(channel, "unsupported command\n")
 		return 1
 	}
 	arg := strings.TrimSpace(strings.TrimPrefix(cmd, prefix))
 	arg = strings.Trim(arg, "'\"")
 	if arg == "" {
-		_, _ = io.WriteString(channel, "missing repo\n")
+		io.WriteString(channel, "missing repo\n")
 		return 1
 	}
 	repoPath := filepath.Clean(arg)

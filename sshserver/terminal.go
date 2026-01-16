@@ -250,7 +250,7 @@ func (t *terminalSession) handleKey(k key) bool {
 	case keyCtrlD:
 		if t.editor.Len() == 0 {
 			t.log().Info("tui exit", "reason", "ctrl-d")
-			_ = t.sess.Exit(0)
+			t.sess.Exit(0)
 			return true
 		}
 		t.cancelScroll()
@@ -380,7 +380,7 @@ func (t *terminalSession) handleEnter() bool {
 	if !isMultiline {
 		if line == "/exit" || line == "/quit" || line == "/logout" || line == "/q" {
 			t.log().Info("tui exit", "reason", "command", "input", line)
-			_ = t.sess.Exit(0)
+			t.sess.Exit(0)
 			return true
 		}
 
@@ -805,13 +805,13 @@ func (t *terminalSession) appendAsyncError(tabID schema.TabID, err error) {
 	}
 	t.logTab(tabID).Warn("tui command async error", "err", err)
 	if tabID == "" {
-		_, _ = t.service.AppendSystemOutput(t.ctx, schema.AppendSystemOutputRequest{
+		t.service.AppendSystemOutput(t.ctx, schema.AppendSystemOutputRequest{
 			UserID: t.userID,
 			Lines:  []string{fmt.Sprintf("error: %v", err)},
 		})
 		return
 	}
-	_, _ = t.service.AppendOutput(t.ctx, schema.AppendOutputRequest{
+	t.service.AppendOutput(t.ctx, schema.AppendOutputRequest{
 		UserID: t.userID,
 		TabID:  tabID,
 		Lines:  []string{fmt.Sprintf("error: %v", err)},
@@ -983,7 +983,7 @@ func (t *terminalSession) cycleTab(step int) {
 		return
 	}
 	prev := t.activeTab
-	_, _ = t.service.ActivateTab(t.ctx, schema.ActivateTabRequest{
+	t.service.ActivateTab(t.ctx, schema.ActivateTabRequest{
 		UserID: t.userID,
 		TabID:  next.ID,
 	})
@@ -1146,7 +1146,7 @@ func (t *terminalSession) queuePrompt(tabID schema.TabID, prompt string) {
 	if strings.Contains(display, "\n") {
 		display = strings.ReplaceAll(display, "\n", "\\n")
 	}
-	_, _ = t.service.AppendOutput(t.ctx, schema.AppendOutputRequest{
+	t.service.AppendOutput(t.ctx, schema.AppendOutputRequest{
 		UserID: t.userID,
 		TabID:  tabID,
 		Lines:  []string{fmt.Sprintf("queued prompt: %s", display)},
@@ -1172,7 +1172,7 @@ func (t *terminalSession) appendError(tabID schema.TabID, err error) {
 		t.appendNotice(fmt.Sprintf("error: %v", err))
 		return
 	}
-	_, _ = t.service.AppendOutput(t.ctx, schema.AppendOutputRequest{
+	t.service.AppendOutput(t.ctx, schema.AppendOutputRequest{
 		UserID: t.userID,
 		TabID:  tabID,
 		Lines:  []string{fmt.Sprintf("error: %v", err)},
@@ -1184,13 +1184,13 @@ func (t *terminalSession) appendMessage(tabID schema.TabID, message string) {
 		return
 	}
 	if tabID == "" {
-		_, _ = t.service.AppendSystemOutput(t.ctx, schema.AppendSystemOutputRequest{
+		t.service.AppendSystemOutput(t.ctx, schema.AppendSystemOutputRequest{
 			UserID: t.userID,
 			Lines:  []string{message},
 		})
 		return
 	}
-	_, _ = t.service.AppendOutput(t.ctx, schema.AppendOutputRequest{
+	t.service.AppendOutput(t.ctx, schema.AppendOutputRequest{
 		UserID: t.userID,
 		TabID:  tabID,
 		Lines:  []string{message},

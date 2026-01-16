@@ -98,7 +98,7 @@ func TestHTTPStream(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = streamResp.Body.Close() })
+	t.Cleanup(func() { streamResp.Body.Close() })
 
 	reader := bufio.NewReader(streamResp.Body)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

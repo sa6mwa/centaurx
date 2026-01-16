@@ -116,7 +116,7 @@ func (s *service) CreateTab(ctx context.Context, req schema.CreateTabRequest) (s
 		if err != nil {
 			log.Warn("service tab create failed", "err", err)
 			if s.runners != nil {
-				_ = s.runners.CloseTab(ctx, RunnerCloseRequest{UserID: userID, TabID: tabID})
+				s.runners.CloseTab(ctx, RunnerCloseRequest{UserID: userID, TabID: tabID})
 			}
 			return schema.CreateTabResponse{}, err
 		}
@@ -127,7 +127,7 @@ func (s *service) CreateTab(ctx context.Context, req schema.CreateTabRequest) (s
 		if err != nil {
 			log.Warn("service tab create failed", "err", err)
 			if s.runners != nil {
-				_ = s.runners.CloseTab(ctx, RunnerCloseRequest{UserID: userID, TabID: tabID})
+				s.runners.CloseTab(ctx, RunnerCloseRequest{UserID: userID, TabID: tabID})
 			}
 			return schema.CreateTabResponse{}, err
 		}
@@ -138,7 +138,7 @@ func (s *service) CreateTab(ctx context.Context, req schema.CreateTabRequest) (s
 		if err != nil {
 			log.Warn("service tab create failed", "err", err)
 			if s.runners != nil {
-				_ = s.runners.CloseTab(ctx, RunnerCloseRequest{UserID: userID, TabID: tabID})
+				s.runners.CloseTab(ctx, RunnerCloseRequest{UserID: userID, TabID: tabID})
 			}
 			return schema.CreateTabResponse{}, err
 		}
@@ -226,7 +226,7 @@ func (s *service) CloseTab(ctx context.Context, req schema.CloseTabRequest) (sch
 	s.emitTabEvent(event)
 	s.persistUser(log, userID)
 	if s.runners != nil {
-		_ = s.runners.CloseTab(ctx, RunnerCloseRequest{UserID: userID, TabID: req.TabID})
+		s.runners.CloseTab(ctx, RunnerCloseRequest{UserID: userID, TabID: req.TabID})
 	}
 	if handle != nil || len(commands) > 0 {
 		go s.stopTabHandles(log, userID, req.TabID, handle, runCancel, commands)

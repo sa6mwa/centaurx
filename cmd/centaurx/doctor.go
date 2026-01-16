@@ -61,7 +61,7 @@ func newDoctorCmd() *cobra.Command {
 				return err
 			}
 			if closeFn != nil {
-				defer func() { _ = closeFn() }()
+				defer closeFn()
 			}
 
 			if err := verifyRunnerImage(cmd.Context(), rt, cfg.Runner.Image); err != nil {
@@ -82,7 +82,7 @@ func newDoctorCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			defer func() { _ = agentManager.Close() }()
+			defer agentManager.Close()
 
 			runnerProvider, err := runnercontainer.NewProvider(cmd.Context(), runnercontainer.Config{
 				Image:                cfg.Runner.Image,
@@ -120,12 +120,10 @@ func newDoctorCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			defer func() {
-				_ = runnerProvider.CloseTab(context.Background(), core.RunnerCloseRequest{
-					UserID: schema.UserID(user),
-					TabID:  tabID,
-				})
-			}()
+			defer runnerProvider.CloseTab(context.Background(), core.RunnerCloseRequest{
+				UserID: schema.UserID(user),
+				TabID:  tabID,
+			})
 
 			workDir := path.Join(resp.Info.RepoRoot, repoName)
 			logger.Info("doctor runner ready", "user", user, "tab", tabID, "workdir", workDir)

@@ -49,7 +49,7 @@ func TestNewProviderRejectsHostRepoRoot(t *testing.T) {
 	if err != nil {
 		t.Fatalf("new manager: %v", err)
 	}
-	t.Cleanup(func() { _ = manager.Close() })
+	t.Cleanup(func() { manager.Close() })
 
 	cfg := Config{
 		Image:          "test",
@@ -84,7 +84,7 @@ func TestRunnerSpecSetsAutoRemove(t *testing.T) {
 	if err != nil {
 		t.Fatalf("new manager: %v", err)
 	}
-	t.Cleanup(func() { _ = manager.Close() })
+	t.Cleanup(func() { manager.Close() })
 
 	user := schema.UserID("tester")
 	tab := schema.TabID("tab1")
@@ -117,7 +117,7 @@ func TestRunnerSpecSetsAutoRemove(t *testing.T) {
 		t.Fatalf("runner for: %v", err)
 	}
 	if runtime.listener != nil {
-		_ = runtime.listener.Close()
+		runtime.listener.Close()
 	}
 	if runtime.lastSpec == nil {
 		t.Fatalf("expected spec to be captured")
@@ -143,7 +143,7 @@ func TestRunnerUsesContainerAgentSock(t *testing.T) {
 	if err != nil {
 		t.Fatalf("new manager: %v", err)
 	}
-	t.Cleanup(func() { _ = manager.Close() })
+	t.Cleanup(func() { manager.Close() })
 
 	user := schema.UserID("tester")
 	tab := schema.TabID("tab1")
@@ -209,7 +209,7 @@ func TestRunnerUserScopeSharesContainer(t *testing.T) {
 	if err != nil {
 		t.Fatalf("new manager: %v", err)
 	}
-	t.Cleanup(func() { _ = manager.Close() })
+	t.Cleanup(func() { manager.Close() })
 
 	user := schema.UserID("tester")
 	tab1 := schema.TabID("tab1")

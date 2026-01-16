@@ -336,7 +336,7 @@ func (p *Provider) closeEntry(ctx context.Context, key tabKey, reason string) {
 	delete(p.tabs, key)
 	p.mu.Unlock()
 	p.logger.Info("runner stop requested", "user", key.user, "tab", key.tab, "reason", reason)
-	_ = p.stopRunner(ctx, entry, key, reason)
+	p.stopRunner(ctx, entry, key, reason)
 }
 
 // CloseTab stops and removes the runner for a tab.
@@ -440,7 +440,7 @@ func (p *Provider) startRunner(ctx context.Context, key tabKey, logTab schema.Ta
 		return nil, core.RunnerInfo{}, nil, fmt.Errorf("runner socket dir %q: %w", localSocketDir, err)
 	}
 	localSocketPath := filepath.Join(localSocketDir, "runner.sock")
-	_ = os.Remove(localSocketPath)
+	os.Remove(localSocketPath)
 
 	hostSocketDir := filepath.Join(p.hostSockDir, string(key.user), string(key.tab))
 
@@ -520,8 +520,8 @@ func (p *Provider) startRunner(ctx context.Context, key tabKey, logTab schema.Ta
 	if err := waitForSocket(waitCtx, localSocketPath, p.cfg.SocketRetryWait); err != nil {
 		log.Warn("runner socket wait failed", "err", err)
 		p.logContainerTail(context.Background(), log, handle, "socket wait failed")
-		_ = p.rt.Stop(context.Background(), handle)
-		_ = p.rt.Remove(context.Background(), handle)
+		p.rt.Stop(context.Background(), handle)
+		p.rt.Remove(context.Background(), handle)
 		return nil, core.RunnerInfo{}, nil, core.NewRunnerError(core.RunnerErrorContainerSocket, "socket wait", fmt.Errorf("runner socket not ready at %s: %w", localSocketPath, err))
 	}
 	log.Info("runner socket ready", "socket", localSocketPath)
@@ -532,8 +532,8 @@ func (p *Provider) startRunner(ctx context.Context, key tabKey, logTab schema.Ta
 	if err != nil {
 		log.Warn("runner grpc dial failed", "err", err)
 		p.logContainerTail(context.Background(), log, handle, "grpc dial failed")
-		_ = p.rt.Stop(context.Background(), handle)
-		_ = p.rt.Remove(context.Background(), handle)
+		p.rt.Stop(context.Background(), handle)
+		p.rt.Remove(context.Background(), handle)
 		return nil, core.RunnerInfo{}, nil, err
 	}
 	info := core.RunnerInfo{
@@ -553,7 +553,7 @@ func (p *Provider) stopRunner(ctx context.Context, entry *tabRunner, key tabKey,
 		log = log.With("container", entry.handle.Name())
 	}
 	if entry.client != nil {
-		_ = entry.client.Close()
+		entry.client.Close()
 	}
 	if entry.keepaliveCancel != nil {
 		entry.keepaliveCancel()
@@ -572,7 +572,7 @@ func (p *Provider) stopRunner(ctx context.Context, entry *tabRunner, key tabKey,
 		}
 	}
 	socketDir := filepath.Join(p.cfg.SockDir, string(key.user), string(key.tab))
-	_ = os.RemoveAll(socketDir)
+	os.RemoveAll(socketDir)
 	log.Info("runner stopped", "reason", reason)
 	if len(errs) > 0 {
 		return errors.Join(errs...)
@@ -743,7 +743,7 @@ func (p *Provider) collectIdle(idle time.Duration) {
 	p.mu.Unlock()
 	for _, item := range toStop {
 		p.logger.Info("runner idle timeout", "user", item.key.user, "tab", item.key.tab, "idle", idle)
-		_ = p.stopRunner(context.Background(), item.entry, item.key, "idle")
+		p.stopRunner(context.Background(), item.entry, item.key, "idle")
 	}
 }
 
@@ -751,7 +751,7 @@ func waitForSocket(ctx context.Context, socketPath string, interval time.Duratio
 	for {
 		conn, err := net.Dial("unix", socketPath)
 		if err == nil {
-			_ = conn.Close()
+			conn.Close()
 			return nil
 		}
 		select {

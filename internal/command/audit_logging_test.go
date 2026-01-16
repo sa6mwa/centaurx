@@ -79,7 +79,7 @@ func newLogCapture(t *testing.T) *logCapture {
 func (c *logCapture) Write(p []byte) (int, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	_, _ = c.buf.Write(p)
+	c.buf.Write(p)
 	for {
 		data := c.buf.Bytes()
 		idx := bytes.IndexByte(data, '\n')

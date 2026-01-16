@@ -131,7 +131,7 @@ func (r *Runtime) Import(ctx context.Context, tarPath string, tags []string) err
 		log.Warn("containerd import failed", "err", err)
 		return err
 	}
-	defer func() { _ = file.Close() }()
+	defer file.Close()
 
 	ctx = namespaces.WithNamespace(ctx, r.namespace)
 	imported, err := r.client.Import(ctx, file)
@@ -338,7 +338,7 @@ func (r *Runtime) EnsureRunning(ctx context.Context, spec shipohoy.ContainerSpec
 		}
 		if err := task.Start(ctx); err != nil {
 			log.Warn("containerd task start failed", "err", err)
-			_, _ = task.Delete(ctx)
+			task.Delete(ctx)
 			return nil, err
 		}
 		log.Info("containerd task started", "id", task.ID())
@@ -396,8 +396,8 @@ func (r *Runtime) Stop(ctx context.Context, handle shipohoy.Handle) error {
 		log.Warn("containerd stop failed", "err", err)
 		return err
 	}
-	_ = task.Kill(ctx, syscall.SIGTERM)
-	_, _ = task.Delete(ctx)
+	task.Kill(ctx, syscall.SIGTERM)
+	task.Delete(ctx)
 	log.Info("containerd stop ok")
 	return nil
 }
@@ -483,13 +483,13 @@ func (r *Runtime) Exec(ctx context.Context, handle shipohoy.Handle, spec shipoho
 		return shipohoy.ExecResult{}, err
 	}
 	if err := process.Start(ctx); err != nil {
-		_, _ = process.Delete(ctx)
+		process.Delete(ctx)
 		log.Warn("containerd exec failed", "err", err)
 		return shipohoy.ExecResult{}, err
 	}
 	waitCh, err := process.Wait(ctx)
 	if err != nil {
-		_, _ = process.Delete(ctx)
+		process.Delete(ctx)
 		log.Warn("containerd exec failed", "err", err)
 		return shipohoy.ExecResult{}, err
 	}
@@ -498,7 +498,7 @@ func (r *Runtime) Exec(ctx context.Context, handle shipohoy.Handle, spec shipoho
 	case status := <-waitCh:
 		code, _, err := status.Result()
 		finished := time.Now()
-		_, _ = process.Delete(ctx)
+		process.Delete(ctx)
 		if err != nil {
 			log.Warn("containerd exec failed", "err", err)
 			return shipohoy.ExecResult{}, err
@@ -506,8 +506,8 @@ func (r *Runtime) Exec(ctx context.Context, handle shipohoy.Handle, spec shipoho
 		log.Info("containerd exec ok", "exit_code", int(code), "duration_ms", finished.Sub(started).Milliseconds())
 		return shipohoy.ExecResult{ExitCode: int(code), Started: started, Finished: finished}, nil
 	case <-ctx.Done():
-		_ = process.Kill(context.Background(), syscall.SIGTERM)
-		_, _ = process.Delete(context.Background())
+		process.Kill(context.Background(), syscall.SIGTERM)
+		process.Delete(context.Background())
 		log.Warn("containerd exec timeout", "err", ctx.Err())
 		return shipohoy.ExecResult{}, ctx.Err()
 	}
@@ -544,7 +544,7 @@ func (r *Runtime) WaitForPort(ctx context.Context, handle shipohoy.Handle, spec 
 		dialer := net.Dialer{Timeout: interval}
 		conn, err := dialer.DialContext(ctx, "tcp", addr)
 		if err == nil {
-			_ = conn.Close()
+			conn.Close()
 			log.Debug("containerd wait for port ok")
 			return nil
 		}
@@ -653,7 +653,7 @@ func (r *Runtime) Janitor(ctx context.Context, spec shipohoy.JanitorSpec) (int, 
 			continue
 		}
 		handle := &handle{name: info.ID, id: info.ID}
-		_ = r.Stop(ctx, handle)
+		r.Stop(ctx, handle)
 		if err := r.Remove(ctx, handle); err == nil {
 			removed++
 		}
@@ -821,8 +821,8 @@ func (r *Runtime) watchAutoRemove(container containerd.Container, task container
 				return
 			}
 		}
-		_, _ = task.Delete(ctx, containerd.WithProcessKill)
-		_ = container.Delete(ctx, containerd.WithSnapshotCleanup)
+		task.Delete(ctx, containerd.WithProcessKill)
+		container.Delete(ctx, containerd.WithSnapshotCleanup)
 		r.clearLogCapture(name)
 	}()
 }
@@ -848,29 +848,27 @@ func (r *Runtime) waitForPortNetNS(ctx context.Context, handle shipohoy.Handle, 
 	if err != nil {
 		return err
 	}
-	defer func() { _ = origNS.Close() }()
+	defer origNS.Close()
 
 	targetNS, err := os.Open(fmt.Sprintf("/proc/%d/ns/net", pid))
 	if err != nil {
 		return err
 	}
-	defer func() { _ = targetNS.Close() }()
+	defer targetNS.Close()
 
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	if err := unix.Setns(int(targetNS.Fd()), unix.CLONE_NEWNET); err != nil {
 		return err
 	}
-	defer func() {
-		_ = unix.Setns(int(origNS.Fd()), unix.CLONE_NEWNET)
-	}()
+	defer unix.Setns(int(origNS.Fd()), unix.CLONE_NEWNET)
 
 	dialer := net.Dialer{Timeout: 500 * time.Millisecond}
 	conn, err := dialer.DialContext(ctx, "tcp", addr)
 	if err != nil {
 		return err
 	}
-	_ = conn.Close()
+	conn.Close()
 	return nil
 }
 

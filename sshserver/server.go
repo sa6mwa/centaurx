@@ -82,7 +82,7 @@ func (s *Server) ListenAndServe(ctx context.Context) error {
 
 	select {
 	case <-ctx.Done():
-		_ = server.Close()
+		server.Close()
 		return nil
 	case err := <-errCh:
 		return err
@@ -169,7 +169,7 @@ func (s *Server) handleSession(sess gliderssh.Session) {
 	userID := schema.UserID(sess.User())
 	if userID == "" {
 		log.Info("ssh session rejected", "reason", "missing user", "remote", sess.RemoteAddr().String())
-		_, _ = io.WriteString(sess, "missing user\n")
+		io.WriteString(sess, "missing user\n")
 		return
 	}
 	remote := sess.RemoteAddr().String()
@@ -183,7 +183,7 @@ func (s *Server) handleSession(sess gliderssh.Session) {
 	pty, winCh, ok := sess.Pty()
 	if !ok {
 		log.Info("ssh session rejected", "reason", "pty required", "user", userID, "remote", sess.RemoteAddr().String())
-		_, _ = io.WriteString(sess, "pty required\n")
+		io.WriteString(sess, "pty required\n")
 		return
 	}
 
@@ -198,6 +198,6 @@ func (s *Server) handleSession(sess gliderssh.Session) {
 	}
 	ui := newTerminalSession(sess, s.Service, s.Handler, s.AuthStore, userID, s.IdlePrompt, events)
 	ui.SetSize(pty.Window.Width, pty.Window.Height)
-	_ = ui.Run(ctx, winCh)
+	ui.Run(ctx, winCh)
 	log.Info("ssh session closed", "term", pty.Term)
 }

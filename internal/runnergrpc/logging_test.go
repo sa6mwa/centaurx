@@ -127,7 +127,7 @@ func startTestServerWithContext(ctx context.Context, t *testing.T, runner core.R
 		t.Fatalf("Dial: %v", err)
 	}
 	return client, func() {
-		_ = client.Close()
+		client.Close()
 		cancel()
 		<-errCh
 	}
@@ -155,7 +155,7 @@ func newLogCapture(t *testing.T) *logCapture {
 func (c *logCapture) Write(p []byte) (int, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	_, _ = c.buf.Write(p)
+	c.buf.Write(p)
 	for {
 		data := c.buf.Bytes()
 		idx := bytes.IndexByte(data, '\n')

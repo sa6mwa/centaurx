@@ -165,7 +165,7 @@ func (s *Store) LoadPrivateKey(username string) (crypto.PrivateKey, error) {
 		}
 		return nil, err
 	}
-	defer func() { _ = file.Close() }()
+	defer file.Close()
 	reader, err := kg.DecryptReader(file, material)
 	if err != nil {
 		if s.log != nil {
@@ -173,7 +173,7 @@ func (s *Store) LoadPrivateKey(username string) (crypto.PrivateKey, error) {
 		}
 		return nil, err
 	}
-	defer func() { _ = reader.Close() }()
+	defer reader.Close()
 	plain, err := io.ReadAll(reader)
 	if err != nil {
 		if s.log != nil {
@@ -285,8 +285,8 @@ func (s *Store) writeKey(username, keyType string, bits int, rotate bool) (strin
 	}
 	tmpPath := tmp.Name()
 	if err := tmp.Chmod(0o600); err != nil {
-		_ = tmp.Close()
-		_ = os.Remove(tmpPath)
+		tmp.Close()
+		os.Remove(tmpPath)
 		if s.log != nil {
 			s.log.Warn("ssh key write failed", "user", username, "err", err)
 		}
@@ -294,33 +294,33 @@ func (s *Store) writeKey(username, keyType string, bits int, rotate bool) (strin
 	}
 	writer, err := kg.EncryptWriter(tmp, material)
 	if err != nil {
-		_ = tmp.Close()
-		_ = os.Remove(tmpPath)
+		tmp.Close()
+		os.Remove(tmpPath)
 		if s.log != nil {
 			s.log.Warn("ssh key write failed", "user", username, "err", err)
 		}
 		return "", err
 	}
 	if _, err := io.Copy(writer, bytes.NewReader(plain)); err != nil {
-		_ = writer.Close()
-		_ = tmp.Close()
-		_ = os.Remove(tmpPath)
+		writer.Close()
+		tmp.Close()
+		os.Remove(tmpPath)
 		if s.log != nil {
 			s.log.Warn("ssh key write failed", "user", username, "err", err)
 		}
 		return "", err
 	}
 	if err := writer.Close(); err != nil {
-		_ = tmp.Close()
-		_ = os.Remove(tmpPath)
+		tmp.Close()
+		os.Remove(tmpPath)
 		if s.log != nil {
 			s.log.Warn("ssh key write failed", "user", username, "err", err)
 		}
 		return "", err
 	}
-	_ = tmp.Close()
+	tmp.Close()
 	if err := os.Rename(tmpPath, s.privateKeyPath(username)); err != nil {
-		_ = os.Remove(tmpPath)
+		os.Remove(tmpPath)
 		if s.log != nil {
 			s.log.Warn("ssh key write failed", "user", username, "err", err)
 		}

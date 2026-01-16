@@ -48,7 +48,7 @@ func newServeCmd() *cobra.Command {
 			logMode := strings.ToLower(strings.TrimSpace(os.Getenv("LOG_MODE")))
 			showBanner := !noBanner && logMode != "json" && logMode != "structured"
 			if showBanner && serveLogo != "" {
-				_, _ = fmt.Fprint(cmd.OutOrStdout(), serveLogo)
+				fmt.Fprint(cmd.OutOrStdout(), serveLogo)
 			}
 			logger := pslog.Ctx(cmd.Context())
 			cfg, err := appconfig.Load(cfgPath)
@@ -81,7 +81,7 @@ func newServeCmd() *cobra.Command {
 				return err
 			}
 			if closeFn != nil {
-				defer func() { _ = closeFn() }()
+				defer closeFn()
 			}
 
 			logger.Info("runner image verify start", "image", cfg.Runner.Image)
@@ -114,7 +114,7 @@ func newServeCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			defer func() { _ = agentManager.Close() }()
+			defer agentManager.Close()
 
 			serverCfg := centaurx.ServerConfig{
 				Service:             serviceCfg,
@@ -314,7 +314,7 @@ func verifyRunnerRuntime(ctx context.Context, rt shipohoy.Runtime, cfg appconfig
 	if err := os.MkdirAll(homeDir, 0o700); err != nil {
 		return fmt.Errorf("runner runtime verify home dir: %w", err)
 	}
-	defer func() { _ = os.RemoveAll(verifyRoot) }()
+	defer os.RemoveAll(verifyRoot)
 
 	containerHome := "/centaurx"
 	containerSocketDir := path.Join(containerHome, "socket")
@@ -330,7 +330,7 @@ func verifyRunnerRuntime(ctx context.Context, rt shipohoy.Runtime, cfg appconfig
 	if err := os.WriteFile(sentinelPath, []byte("ok"), 0o600); err != nil {
 		return fmt.Errorf("runner runtime verify sentinel: %w", err)
 	}
-	defer func() { _ = os.Remove(sentinelPath) }()
+	defer os.Remove(sentinelPath)
 
 	env := map[string]string{
 		"HOME":            containerHome,
@@ -376,8 +376,8 @@ func verifyRunnerRuntime(ctx context.Context, rt shipohoy.Runtime, cfg appconfig
 	}
 	defer func() {
 		stopCtx, stopCancel := context.WithTimeout(context.Background(), 10*time.Second)
-		_ = rt.Stop(stopCtx, handle)
-		_ = rt.Remove(stopCtx, handle)
+		rt.Stop(stopCtx, handle)
+		rt.Remove(stopCtx, handle)
 		stopCancel()
 	}()
 
@@ -405,7 +405,7 @@ func verifyRunnerRuntime(ctx context.Context, rt shipohoy.Runtime, cfg appconfig
 		logVerifyContainerTail(context.Background(), rt, log, handle, "socket dial failed")
 		return fmt.Errorf("runner runtime verify failed (dial): %w", err)
 	}
-	defer func() { _ = client.Close() }()
+	defer client.Close()
 
 	command := strings.TrimSpace(cfg.Runner.Binary)
 	if command == "" {
@@ -494,7 +494,7 @@ func waitForVerifySocket(ctx context.Context, socketPath string, interval time.D
 		}
 		conn, err := net.Dial("unix", socketPath)
 		if err == nil {
-			_ = conn.Close()
+			conn.Close()
 			return nil
 		}
 		time.Sleep(interval)

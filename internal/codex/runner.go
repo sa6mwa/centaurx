@@ -107,8 +107,8 @@ func (r *Runner) Run(ctx context.Context, req core.RunRequest) (core.RunHandle, 
 	}
 
 	go func() {
-		_, _ = io.WriteString(stdin, req.Prompt)
-		_ = stdin.Close()
+		io.WriteString(stdin, req.Prompt)
+		stdin.Close()
 	}()
 
 	stream := newCombinedStream(ctx, stdout, stderr)
@@ -216,7 +216,7 @@ func (r *runHandle) Wait(ctx context.Context) (core.RunResult, error) {
 
 func (r *runHandle) Close() error {
 	if r.stream != nil {
-		_ = r.stream.Close()
+		r.stream.Close()
 	}
 	return nil
 }
