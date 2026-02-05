@@ -25,6 +25,7 @@ type CodexConfig struct {
 	ModelReasoningEffort  string
 	ApprovalPolicy        string
 	SandboxMode           string
+	WebSearch             string
 	Features              CodexFeatures
 	SandboxWorkspaceWrite CodexSandboxWorkspaceWrite
 }
@@ -43,9 +44,7 @@ const defaultCodexConfigTemplate = `model = "{{ .Codex.Model }}"
 model_reasoning_effort = "{{ .Codex.ModelReasoningEffort }}"
 approval_policy = "{{ .Codex.ApprovalPolicy }}"
 sandbox_mode = "{{ .Codex.SandboxMode }}"
-
-[features]
-web_search_request = {{ .Codex.Features.WebSearchRequest }}
+web_search = "{{ .Codex.WebSearch }}"
 
 [sandbox_workspace_write]
 network_access = {{ .Codex.SandboxWorkspaceWrite.NetworkAccess }}
@@ -60,9 +59,10 @@ func DefaultTemplateData(cfg appconfig.Config) TemplateData {
 			ModelReasoningEffort: "medium",
 			ApprovalPolicy:       "on-request",
 			SandboxMode:          "danger-full-access",
-			Features: CodexFeatures{
-				WebSearchRequest: true,
-			},
+			WebSearch:            "live",
+			// Features: CodexFeatures{
+			// 	WebSearchRequest: true,
+			// },
 			SandboxWorkspaceWrite: CodexSandboxWorkspaceWrite{
 				NetworkAccess: true,
 			},
