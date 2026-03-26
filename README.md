@@ -1,5 +1,9 @@
 # Centaurx
 
+_**PROJECT HAS BEEN DEPRECATED IN FAVOR OF [LINGON](https://github.com/sa6mwa/lingon)**_
+
+> 🔴 *Centaurx filled a gap early when there were few or no options to jump between platforms regarding AI-augmented development. That gap was quickly filled, but I wanted something different. I wanted to access a development environment from many platforms natively (other computer, Android, web) through one or more terminals, either actual terminals or detached terminals. Centaurx never solved that so I developed the terminal emulator relay [lingon](https://github.com/sa6mwa/lingon) which is my primary development setup today. This allows me to interact with several CLI/TUI coding agents/sessions, and also arbitrary command and remote command execution via shell prompts in actual terminal sessions. I can seamlessly switch between my main laptop, to the phone (via the native Android app) and a secondary laptop securely.*
+
 <img align="right" src="logos/centaurx-260x100.png" width="260" height="100" alt="Centaurx">
 
 `centaurx` is a self-hosted coding environment built around [Codex](https://openai.com/codex/) that unifies a
